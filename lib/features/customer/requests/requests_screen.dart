@@ -558,6 +558,18 @@ class _QuoteCard extends StatelessWidget {
             ),
           ],
 
+          // Accepted or delivered: follow the order (Step 20).
+          if (quote.status == QuoteStatus.accepted ||
+              quote.status == QuoteStatus.delivered) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: () => context.push('/requests/order/${quote.id}'),
+              icon: const Icon(Icons.timeline, size: 18),
+              label: const Text('Track order'),
+            ),
+          ],
+
           // Still waiting for a price: the customer may cancel.
           if (quote.status == QuoteStatus.pending) ...[
             const SizedBox(height: 12),

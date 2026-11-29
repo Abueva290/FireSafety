@@ -24,6 +24,7 @@ import '../features/owner/quotes/owner_quotes_screen.dart';
 import '../features/owner/quotes/quote_review_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/notifications/notifications_screen.dart';
+import '../features/customer/requests/order_tracking_screen.dart';
 
 /// Every page of the app and its address.
 /// The router listens to [auth]: when someone signs in or out,
@@ -117,6 +118,16 @@ GoRouter createRouter(AuthService auth) {
                       ? RequestsTab.quotations
                       : RequestsTab.services,
                 ),
+                routes: [
+                  // Order tracking (Step 20), full screen
+                  GoRoute(
+                    path: 'order/:id',
+                    parentNavigatorKey: rootKey,
+                    builder: (context, state) => OrderTrackingScreen(
+                      quoteId: state.pathParameters['id']!,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

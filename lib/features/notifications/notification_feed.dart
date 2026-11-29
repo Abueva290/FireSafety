@@ -117,7 +117,7 @@ List<Notice> _customer(
         body: '${q.id}: ${countLabel(q.totalUnits, 'unit')} added to My units, '
             'with warranty and refill reminders.',
         time: q.deliveredAt!,
-        route: '/my-units',
+        route: '/requests/order/${q.id}',
       ));
     }
   }
