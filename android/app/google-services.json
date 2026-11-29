@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "688214366306",
+    "project_id": "firesafe-a98ac",
+    "storage_bucket": "firesafe-a98ac.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:688214366306:android:e0713372af6c1cf361193b",
+        "android_client_info": {
+          "package_name": "com.example.firesafe"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "688214366306-lpv3ps59ul9pqa3jbuhgsqi9racnm7n5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBzpZ-mZRVYRK45HsWsgJcA69JYuTTowws"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "688214366306-lpv3ps59ul9pqa3jbuhgsqi9racnm7n5.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

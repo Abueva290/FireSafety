@@ -1,0 +1,89 @@
+rules_version = '2';
+
+// FireSafe security rules (Step 15C)
+// Paste this in Firebase Console -> Firestore Database -> Rules -> Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isBusiness() {        // owner or staff
+      return signedIn() && myRole() in ['owner', 'staff'];
+    }
+
+    function isMine(data) {        // record belongs to this customer
+      return signedIn() && data.customerId == request.auth.uid;
+    }
+
+    // Same list as AuthService.businessAccounts in the app.
+    function roleForEmail() {
+      return {
+        'owner@firesafe.test': 'owner',
+        'staff@firesafe.test': 'staff',
+        'staff2@firesafe.test': 'staff'
+      }.get(request.auth.token.email, 'customer');
+    }
+
+    // ---------- Users (profiles) ----------
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isBusiness());
+      // A new profile gets the role the app is allowed to give it:
+      // nobody can register themselves as owner.
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role == roleForEmail();
+      // Users may edit their own profile, but never their role.
+      allow update: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role == resource.data.role;
+      allow delete: if false;
+    }
+
+    // ---------- Products (catalog) ----------
+    match /products/{productId} {
+      allow read: if signedIn();
+      allow write: if isBusiness();
+    }
+
+    // ---------- Units (one per serial number) ----------
+    match /units/{serial} {
+      allow read: if isBusiness()
+                  || (signedIn() && resource.data.ownerId == request.auth.uid);
+      allow write: if isBusiness();
+    }
+
+    // ---------- Quotations ----------
+    match /quotations/{quoteId} {
+      allow read: if isBusiness() || isMine(resource.data);
+
+      // Customers send new requests as "pending", in their own name.
+      allow create: if isMine(request.resource.data)
+                    && request.resource.data.status == 'pending';
+
+      // Owner/staff can price, decline and deliver.
+      // A customer can only accept a quoted price, or decline.
+      allow update: if isBusiness()
+                    || (isMine(resource.data)
+                        && request.resource.data.customerId == resource.data.customerId
+                        && ((resource.data.status == 'quoted'
+                             && request.resource.data.status in ['accepted', 'declined'])
+                         || (resource.data.status == 'pending'
+                             && request.resource.data.status == 'declined')));
+      allow delete: if false;
+    }
+
+    // ---------- Service requests / jobs ----------
+    match /service_jobs/{jobId} {
+      allow read: if isBusiness() || isMine(resource.data);
+      allow create: if isMine(request.resource.data)
+                    && request.resource.data.status == 'pending';
+      allow update: if isBusiness();
+      allow delete: if false;
+    }
+  }
+}
