@@ -25,6 +25,7 @@ import '../features/owner/quotes/quote_review_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/customer/requests/order_tracking_screen.dart';
+import '../features/units/unit_history_screen.dart';
 
 /// Every page of the app and its address.
 /// The router listens to [auth]: when someone signs in or out,
@@ -106,7 +107,24 @@ GoRouter createRouter(AuthService auth) {
               ),
             ],
           ),
-          _page('/my-units', const MyUnitsScreen()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/my-units',
+                builder: (context, state) => const MyUnitsScreen(),
+                routes: [
+                  // Unit history (Step 21), full screen
+                  GoRoute(
+                    path: 'unit/:serial',
+                    parentNavigatorKey: rootKey,
+                    builder: (context, state) => UnitHistoryScreen(
+                      serial: state.pathParameters['serial']!,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
           _page('/services', const ServiceRequestScreen()),
           StatefulShellBranch(
             routes: [
@@ -179,6 +197,14 @@ GoRouter createRouter(AuthService auth) {
                   );
                 },
                 routes: [
+                  // /owner/inventory/unit/EXT-P1-0001 -> Unit history (Step 21)
+                  GoRoute(
+                    path: 'unit/:serial',
+                    parentNavigatorKey: rootKey,
+                    builder: (context, state) => UnitHistoryScreen(
+                      serial: state.pathParameters['serial']!,
+                    ),
+                  ),
                   // /owner/inventory/new -> Add product form
                   // (listed before ':id' so "new" is not read as an id)
                   GoRoute(

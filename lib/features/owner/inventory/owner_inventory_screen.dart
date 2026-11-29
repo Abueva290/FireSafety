@@ -13,6 +13,7 @@ import '../../../core/models/stock_unit.dart';
 import '../../auth/auth_service.dart';
 import '../../customer/catalog/product_card.dart';
 import '../../customer/catalog/product_image.dart';
+import '../../units/unit_history_screen.dart';
 
 /// Which products the Inventory list shows.
 enum InventoryFilter { all, lowStock, defects }
@@ -78,7 +79,26 @@ class _OwnerInventoryScreenState extends State<OwnerInventoryScreen> {
           // extra bottom space so the button doesn't cover the last product
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
           children: [
-            Text('Inventory', style: Theme.of(context).textTheme.headlineMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Inventory',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                ),
+                // Step 21: open one unit by its serial number
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  onPressed: () => UnitHistoryScreen.findBySerial(context),
+                  icon: const Icon(Icons.qr_code_2, size: 18),
+                  label: const Text('Find serial'),
+                ),
+              ],
+            ),
             const SizedBox(height: 12),
             TextField(
               onChanged: (v) => setState(() => _query = v),

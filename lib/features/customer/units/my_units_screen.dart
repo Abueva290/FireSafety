@@ -276,7 +276,11 @@ class _UnitCard extends StatelessWidget {
       pillFg = AppColors.doneFg;
     }
 
-    return Container(
+    // Tap the card to see the unit's full history (Step 21).
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => context.push('/my-units/unit/${unit.serial}'),
+      child: Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -370,6 +374,7 @@ class _UnitCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
       ),
     );
   }

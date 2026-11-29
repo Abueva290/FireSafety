@@ -387,7 +387,11 @@ class _InventoryProductScreenState extends State<InventoryProductScreen> {
       child: Row(
         children: [
           Expanded(
-            child: Column(
+            // Tap the serial to see its full history (Step 21)
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => context.push('/owner/inventory/unit/${unit.serial}'),
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
@@ -408,6 +412,7 @@ class _InventoryProductScreenState extends State<InventoryProductScreen> {
                   ),
                 ),
               ],
+            ),
             ),
           ),
           TextButton(
