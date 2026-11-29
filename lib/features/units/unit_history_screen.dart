@@ -205,7 +205,7 @@ class _Header extends StatelessWidget {
           if (unit.nextServiceDue != null && service != null)
             _InfoRow(
               Icons.event_outlined,
-              'Next $service',
+              'Next ${service.toLowerCase()}',
               _dueText(unit.nextServiceDue!),
               warn: daysUntil(unit.nextServiceDue!) <= 30,
             ),
@@ -316,7 +316,7 @@ class _Timeline extends StatelessWidget {
         ),
       if (unit.lastServiceAt != null)
         _Event(unit.lastServiceAt!, Icons.build_outlined, '$service done',
-            'Latest $service of this unit.', AppColors.progressFg),
+            'Latest ${service.toLowerCase()} of this unit.', AppColors.progressFg),
     ]..sort((a, b) => b.time.compareTo(a.time)); // newest first
 
     return _Box(

@@ -185,7 +185,9 @@ class InventoryRepository extends ChangeNotifier {
   }
 
   /// A refill/test was done: next reminder moves forward.
-  void recordService(String serial) {
+  /// [nextDue]: the next refill/test date. Null = the usual interval
+  /// for the product's category (e.g. 12 months for extinguishers).
+  void recordService(String serial, {DateTime? nextDue}) {
     final unit = findBySerial(serial);
     if (unit == null) return;
     final product = _products.findById(unit.productId);
@@ -193,7 +195,8 @@ class InventoryRepository extends ChangeNotifier {
     final now = DateTime.now();
     unit
       ..lastServiceAt = now
-      ..nextServiceDue = every == null ? null : addMonths(now, every);
+      ..nextServiceDue =
+          nextDue ?? (every == null ? null : addMonths(now, every));
     _save(unit);
     notifyListeners();
   }

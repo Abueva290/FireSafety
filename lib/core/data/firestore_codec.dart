@@ -6,6 +6,7 @@ import '../models/product.dart';
 import '../models/quotation.dart';
 import '../models/service_job.dart';
 import '../models/stock_unit.dart';
+import '../models/job_completion.dart';
 
 /// Turns the app's objects into Firestore maps and back.
 /// Dates are saved as Firestore Timestamps, enums by their name.
@@ -132,7 +133,39 @@ Map<String, dynamic> jobToMap(ServiceJob j) => {
       'history': {
         for (final e in j.history.entries) e.key.name: _ts(e.value),
       },
+      'completion': j.completion == null ? null : completionToMap(j.completion!),
     };
+
+Map<String, dynamic> completionToMap(JobCompletion c) => {
+      'completedBy': c.completedBy,
+      'completedAt': _ts(c.completedAt),
+      'checklist': c.checklist,
+      'servicedSerials': c.servicedSerials,
+      'nextServiceDue': _ts(c.nextServiceDue),
+      'notes': c.notes,
+      'beforePhotoUrl': c.beforePhotoUrl,
+      'afterPhotoUrl': c.afterPhotoUrl,
+      'signedBy': c.signedBy,
+      'signature': JobCompletion.encodeStrokes(c.signature),
+    };
+
+JobCompletion? completionFromMap(dynamic raw) {
+  if (raw is! Map) return null;
+  final m = Map<String, dynamic>.from(raw);
+  return JobCompletion(
+    completedBy: m['completedBy'] as String? ?? '',
+    completedAt: _date(m['completedAt']) ?? DateTime.now(),
+    checklist: List<String>.from(m['checklist'] as List? ?? const []),
+    servicedSerials:
+        List<String>.from(m['servicedSerials'] as List? ?? const []),
+    nextServiceDue: _date(m['nextServiceDue']),
+    notes: m['notes'] as String? ?? '',
+    beforePhotoUrl: m['beforePhotoUrl'] as String?,
+    afterPhotoUrl: m['afterPhotoUrl'] as String?,
+    signedBy: m['signedBy'] as String? ?? '',
+    signature: JobCompletion.decodeStrokes(m['signature']),
+  );
+}
 
 ServiceJob jobFromMap(Map<String, dynamic> m) {
   final created = _date(m['createdAt']) ?? DateTime.now();
@@ -163,6 +196,7 @@ ServiceJob jobFromMap(Map<String, dynamic> m) {
     assignedBy: m['assignedBy'] as String?,
     assignedAt: _date(m['assignedAt']),
     targetCompletion: _date(m['targetCompletion']),
+    completion: completionFromMap(m['completion']),
     history: history.isEmpty ? null : history,
   );
 }

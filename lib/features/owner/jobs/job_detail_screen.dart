@@ -11,6 +11,8 @@ import '../../../core/widgets/app_input.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../auth/auth_service.dart';
 import 'job_tile.dart';
+import 'package:go_router/go_router.dart';
+import 'completion_report_card.dart';
 
 /// One service job: customer, service, assignment, timeline, activity log,
 /// and the next action (Assign / Start job / Mark as completed).
@@ -259,6 +261,10 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
           _assignmentCard(job, isOwner),
           const SizedBox(height: 12),
           _timelineCard(job),
+          if (job.completion != null) ...[
+            const SizedBox(height: 12),
+            CompletionReportCard(report: job.completion!),
+          ],
           const SizedBox(height: 16),
           _activityLog(job),
         ],
@@ -552,8 +558,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       );
     } else if (job.status == JobStatus.inProgress && canWork) {
       button = FilledButton(
-        onPressed: () => _changeStatus(job, JobStatus.completed),
-        child: const Text('Mark as completed'),
+        // Step 22: fill in the completion report first
+        onPressed: () => context.push('/owner/jobs/${job.id}/complete'),
+        child: const Text('Complete job'),
       );
     }
     if (button == null) return null;

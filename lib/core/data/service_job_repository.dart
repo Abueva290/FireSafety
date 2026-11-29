@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../models/app_user.dart';
 import '../models/service_job.dart';
 import 'firestore_codec.dart';
+import '../models/job_completion.dart';
 
 /// Every service request / job.
 /// Customers see their own; the owner and staff see all of them.
@@ -152,6 +153,13 @@ class ServiceJobRepository extends ChangeNotifier {
   void start(String id) => _setStatus(id, JobStatus.inProgress);
 
   void complete(String id) => _setStatus(id, JobStatus.completed);
+
+  /// Step 22: completes the job and saves the completion report.
+  void completeWithReport(String id, JobCompletion report) {
+    final job = findById(id);
+    if (job == null) return;
+    update(job.copyWith(status: JobStatus.completed, completion: report));
+  }
 
   void _setStatus(String id, JobStatus status) {
     final job = findById(id);

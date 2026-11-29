@@ -26,6 +26,7 @@ import '../features/profile/profile_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/customer/requests/order_tracking_screen.dart';
 import '../features/units/unit_history_screen.dart';
+import '../features/owner/jobs/complete_job_screen.dart';
 
 /// Every page of the app and its address.
 /// The router listens to [auth]: when someone signs in or out,
@@ -176,6 +177,16 @@ GoRouter createRouter(AuthService auth) {
                     builder: (context, state) => JobDetailScreen(
                       jobId: state.pathParameters['id']!,
                     ),
+                    routes: [
+                      // /owner/jobs/SR-2001/complete (Step 22)
+                      GoRoute(
+                        path: 'complete',
+                        parentNavigatorKey: rootKey,
+                        builder: (context, state) => CompleteJobScreen(
+                          jobId: state.pathParameters['id']!,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

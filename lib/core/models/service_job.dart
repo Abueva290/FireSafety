@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'job_completion.dart';
 
 /// The 4 services from Chapter 1.
 enum ServiceType {
@@ -58,6 +59,7 @@ class ServiceJob {
     this.assignedBy,
     this.assignedAt,
     this.targetCompletion,
+    this.completion,
     Map<JobStatus, DateTime>? history,
   }) : history = history ?? {JobStatus.pending: createdAt};
 
@@ -80,6 +82,9 @@ class ServiceJob {
   final DateTime? assignedAt;
   final DateTime? targetCompletion;
 
+  /// Completion report (Step 22), filled in when the job is completed.
+  final JobCompletion? completion;
+
   /// When each status was reached (for the timeline and timestamps).
   final Map<JobStatus, DateTime> history;
 
@@ -96,6 +101,7 @@ class ServiceJob {
     String? assignedBy,
     DateTime? assignedAt,
     DateTime? targetCompletion,
+    JobCompletion? completion,
   }) {
     final newHistory = Map<JobStatus, DateTime>.from(history);
     if (status != null && !newHistory.containsKey(status)) {
@@ -118,6 +124,7 @@ class ServiceJob {
       assignedBy: assignedBy ?? this.assignedBy,
       assignedAt: assignedAt ?? this.assignedAt,
       targetCompletion: targetCompletion ?? this.targetCompletion,
+      completion: completion ?? this.completion,
       history: newHistory,
     );
   }
