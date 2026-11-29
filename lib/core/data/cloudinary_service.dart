@@ -12,8 +12,8 @@ import 'package:image_picker/image_picker.dart';
 class CloudinaryService {
   CloudinaryService._();
 
-  static const String cloudName = ''; // e.g. 'dxyz12345'
-  static const String uploadPreset = ''; // e.g. 'firesafe_unsigned'
+  static const String cloudName = 'pbojwhgk';
+  static const String uploadPreset = 'flutter_notes_preset';
 
   /// False until both values above are filled in.
   static bool get isReady => cloudName.isNotEmpty && uploadPreset.isNotEmpty;
