@@ -71,15 +71,6 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  /// Fills the form with a test account (for demo and testing).
-  void _useTestAccount(String email) {
-    setState(() {
-      _email.text = email;
-      _password.text = 'password123';
-      _error = null;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return AuthLayout(
@@ -181,49 +172,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 16),
-
-            // ---------- Test accounts (remove before final submission) ----------
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.ground,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Test accounts (password: password123)',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.muted,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      ActionChip(
-                        label: const Text('Customer'),
-                        onPressed: () =>
-                            _useTestAccount('customer@firesafe.test'),
-                      ),
-                      ActionChip(
-                        label: const Text('Owner'),
-                        onPressed: () => _useTestAccount('owner@firesafe.test'),
-                      ),
-                      ActionChip(
-                        label: const Text('Staff'),
-                        onPressed: () => _useTestAccount('staff@firesafe.test'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
             ),
           ],
         ),
