@@ -427,6 +427,35 @@ class _QuoteCard extends StatelessWidget {
     }
   }
 
+  /// Customer cancels a request the shop has not priced yet.
+  Future<void> _cancel(BuildContext context) async {
+    final repo = context.read<QuotationRepository>();
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Cancel ${quote.id}?'),
+        content: const Text(
+          'The shop will no longer prepare a price for this request.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Keep it'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Cancel request'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    repo.cancel(quote.id);
+    messenger.showSnackBar(SnackBar(content: Text('${quote.id} cancelled.')));
+  }
+
   @override
   Widget build(BuildContext context) {
     final total = quote.total;
@@ -526,6 +555,17 @@ class _QuoteCard extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
+          ],
+
+          // Still waiting for a price: the customer may cancel.
+          if (quote.status == QuoteStatus.pending) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: () => _cancel(context),
+              icon: const Icon(Icons.close, size: 18),
+              label: const Text('Cancel request'),
             ),
           ],
 

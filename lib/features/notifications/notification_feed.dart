@@ -8,6 +8,7 @@ import '../../core/models/service_job.dart';
 import '../../core/models/stock_unit.dart';
 import '../../core/utils/date_format.dart';
 import '../../core/utils/plural.dart';
+import '../../core/data/quotation_repository.dart';
 
 /// What a notification is about (sets its icon and color).
 enum NoticeKind {
@@ -94,7 +95,10 @@ List<Notice> _customer(
         route: '/requests?tab=quotations',
       ));
     }
-    if (q.status == QuoteStatus.declined && q.respondedAt != null) {
+    // (A request the customer cancelled themselves needs no notice.)
+    if (q.status == QuoteStatus.declined &&
+        q.respondedAt != null &&
+        q.ownerMessage != QuotationRepository.cancelledNote) {
       list.add(Notice(
         id: 'declined-${q.id}',
         kind: NoticeKind.alert,

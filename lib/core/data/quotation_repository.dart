@@ -152,6 +152,12 @@ class QuotationRepository extends ChangeNotifier {
         ));
   }
 
+  /// The note saved when a customer cancels their own pending request.
+  static const cancelledNote = 'Cancelled by the customer.';
+
+  /// Customer changes their mind before the shop sends a price.
+  void cancel(String id) => decline(id, message: cancelledNote);
+
   /// Owner delivered the order -> "Delivered".
   /// (The units themselves are handed over by InventoryRepository.deliver.)
   void markDelivered(String id) {

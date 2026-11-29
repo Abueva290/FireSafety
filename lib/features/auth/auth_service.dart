@@ -38,6 +38,35 @@ class AuthService extends ChangeNotifier {
   /// Notifications newer than this are shown as unread.
   DateTime? get notificationsSeenAt => _notificationsSeenAt;
 
+  /// Edit profile: saves a new name and contact number in users/{uid}.
+  /// Returns null when saved, or an error message.
+  Future<String?> updateProfile({
+    required String name,
+    required String phone,
+  }) async {
+    final user = _currentUser;
+    if (user == null) return 'Please sign in again.';
+    try {
+      await _users.doc(user.id).update({
+        'name': name.trim(),
+        'phone': phone.trim(),
+      });
+      await _auth.currentUser?.updateDisplayName(name.trim());
+      _currentUser = AppUser(
+        id: user.id,
+        name: name.trim(),
+        email: user.email,
+        phone: phone.trim(),
+        role: user.role,
+      );
+      notifyListeners();
+      return null;
+    } catch (e) {
+      debugPrint('Could not update profile: $e');
+      return 'Could not save. Please check your internet and try again.';
+    }
+  }
+
   /// "Mark all read" on the Notifications page.
   Future<void> markNotificationsSeen() async {
     final user = _currentUser;
