@@ -9,6 +9,7 @@ import '../../../core/models/product.dart';
 import '../../auth/auth_service.dart';
 import '../basket/basket_button.dart';
 import 'product_card.dart';
+import '../../notifications/notifications_screen.dart';
 
 /// Customer home: search, category chips, service banner, product grid.
 class CatalogScreen extends StatefulWidget {
@@ -119,6 +120,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
               ],
             ),
           ),
+          const NotificationBell(), // unread count (Step 17)
+          const SizedBox(width: 8),
           const BasketButton(), // goes to the basket, shows the count
         ],
       ),

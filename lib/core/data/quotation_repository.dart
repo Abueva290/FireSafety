@@ -146,7 +146,10 @@ class QuotationRepository extends ChangeNotifier {
 
   /// Customer accepts the quoted price -> "Accepted".
   void accept(String id) {
-    _change(id, (q) => q.copyWith(status: QuoteStatus.accepted));
+    _change(id, (q) => q.copyWith(
+          status: QuoteStatus.accepted,
+          acceptedAt: DateTime.now(),
+        ));
   }
 
   /// Owner delivered the order -> "Delivered".

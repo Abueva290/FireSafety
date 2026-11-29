@@ -84,6 +84,7 @@ Map<String, dynamic> quotationToMap(Quotation q) => {
       'status': q.status.name,
       'ownerMessage': q.ownerMessage,
       'respondedAt': _ts(q.respondedAt),
+      'acceptedAt': _ts(q.acceptedAt),
       'deliveredAt': _ts(q.deliveredAt),
     };
 
@@ -105,6 +106,7 @@ Quotation quotationFromMap(Map<String, dynamic> m) => Quotation(
       status: _enum(QuoteStatus.values, m['status'], QuoteStatus.pending),
       ownerMessage: m['ownerMessage'] as String?,
       respondedAt: _date(m['respondedAt']),
+      acceptedAt: _date(m['acceptedAt']),
       deliveredAt: _date(m['deliveredAt']),
     );
 

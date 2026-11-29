@@ -30,7 +30,28 @@ class AuthService extends ChangeNotifier {
   List<AppUser> _staff = [];
   _PendingProfile? _pending; // name + phone typed on the Register screen
 
+  DateTime? _notificationsSeenAt;
+
   AppUser? get currentUser => _currentUser;
+
+  /// When this user last tapped "Mark all read" (saved in users/{uid}).
+  /// Notifications newer than this are shown as unread.
+  DateTime? get notificationsSeenAt => _notificationsSeenAt;
+
+  /// "Mark all read" on the Notifications page.
+  Future<void> markNotificationsSeen() async {
+    final user = _currentUser;
+    if (user == null) return;
+    _notificationsSeenAt = DateTime.now();
+    notifyListeners();
+    try {
+      await _users.doc(user.id).update({
+        'notificationsSeenAt': Timestamp.fromDate(_notificationsSeenAt!),
+      });
+    } catch (e) {
+      debugPrint('Could not save notificationsSeenAt: $e');
+    }
+  }
   bool get isSignedIn => _currentUser != null;
 
   /// False only for a moment at app start, while Firebase restores the login.
@@ -108,6 +129,7 @@ class AuthService extends ChangeNotifier {
   Future<void> _onAuthChanged(User? user) async {
     if (user == null) {
       _currentUser = null;
+      _notificationsSeenAt = null;
       _staff = [];
     } else if (_currentUser?.id != user.uid) {
       try {
@@ -126,7 +148,13 @@ class AuthService extends ChangeNotifier {
   Future<AppUser> _loadOrCreateProfile(User user) async {
     final doc = _users.doc(user.uid);
     final snapshot = await doc.get();
-    if (snapshot.exists) return _fromData(user.uid, snapshot.data()!);
+    if (snapshot.exists) {
+      final data = snapshot.data()!;
+      final seen = data['notificationsSeenAt'];
+      _notificationsSeenAt = seen is Timestamp ? seen.toDate() : null;
+      return _fromData(user.uid, data);
+    }
+    _notificationsSeenAt = null;
 
     final email = (user.email ?? '').toLowerCase();
     final data = <String, dynamic>{

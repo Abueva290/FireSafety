@@ -40,6 +40,7 @@ class Quotation {
     this.status = QuoteStatus.pending,
     this.ownerMessage,
     this.respondedAt,
+    this.acceptedAt,
     this.deliveredAt,
   });
 
@@ -52,6 +53,7 @@ class Quotation {
   final QuoteStatus status;
   final String? ownerMessage; // owner's note when sending the price
   final DateTime? respondedAt; // when the owner priced or declined it
+  final DateTime? acceptedAt; // when the customer accepted the price
   final DateTime? deliveredAt; // when the order was delivered
 
   int get totalUnits => items.fold(0, (sum, item) => sum + item.quantity);
@@ -68,6 +70,7 @@ class Quotation {
     List<QuoteItem>? items,
     String? ownerMessage,
     DateTime? respondedAt,
+    DateTime? acceptedAt,
     DateTime? deliveredAt,
   }) {
     return Quotation(
@@ -80,6 +83,7 @@ class Quotation {
       status: status ?? this.status,
       ownerMessage: ownerMessage ?? this.ownerMessage,
       respondedAt: respondedAt ?? this.respondedAt,
+      acceptedAt: acceptedAt ?? this.acceptedAt,
       deliveredAt: deliveredAt ?? this.deliveredAt,
     );
   }

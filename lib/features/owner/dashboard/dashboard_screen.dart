@@ -12,6 +12,7 @@ import '../../../core/utils/date_format.dart';
 import '../../auth/auth_service.dart';
 import '../jobs/job_tile.dart';
 import 'dashboard_stats.dart';
+import '../../notifications/notifications_screen.dart';
 
 /// Owner / staff home: KPI cards, open jobs, recent activity.
 class DashboardScreen extends StatelessWidget {
@@ -148,21 +149,28 @@ class DashboardScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: const Color(0xFF2C3138),
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: Text(
-              role.toUpperCase(),
-              style: const TextStyle(
-                color: Color(0xFFE8EAED),
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.4,
+          Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2C3138),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Text(
+                  role.toUpperCase(),
+                  style: const TextStyle(
+                    color: Color(0xFFE8EAED),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                  ),
+                ),
               ),
-            ),
+              const Spacer(),
+              const NotificationBell(dark: true), // Step 17
+            ],
           ),
           const SizedBox(height: 12),
           Text(
