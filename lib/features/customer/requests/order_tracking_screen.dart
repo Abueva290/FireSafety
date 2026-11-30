@@ -11,6 +11,7 @@ import '../../../core/utils/date_format.dart';
 import '../../../core/utils/plural.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../catalog/product_image.dart';
+import '../../../core/pdf/pdf_documents.dart';
 
 /// Order tracking (Step 20): follows one quotation from the request
 /// until the units are delivered. Opened from My requests -> Quotations.
@@ -32,6 +33,19 @@ class OrderTrackingScreen extends StatelessWidget {
           'Track order',
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
+        actions: [
+          // Step 25: printable quotation / delivery receipt
+          if (quote != null && quote.total != null)
+            IconButton(
+            tooltip: 'Download PDF',
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            onPressed: () => openPdf(
+              fileName: '${quote.id}.pdf',
+              build: () => buildQuotationPdf(quote),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: quote == null
           ? const Center(child: Text('This order could not be found.'))

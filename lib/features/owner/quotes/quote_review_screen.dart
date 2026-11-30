@@ -11,6 +11,7 @@ import '../../../core/models/quotation.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/app_input.dart';
 import '../../../core/widgets/status_badge.dart';
+import '../../../core/pdf/pdf_documents.dart';
 
 /// Owner page for one quotation: set a price per item, then send or decline.
 /// After it is answered, the same page shows the prices read-only.
@@ -181,6 +182,16 @@ class _QuoteReviewScreenState extends State<QuoteReviewScreen> {
         scrolledUnderElevation: 0,
         title: Text(quote.id, style: Theme.of(context).textTheme.titleLarge),
         actions: [
+          // Step 25: printable quotation / delivery receipt
+          if (quote.total != null)
+            IconButton(
+            tooltip: 'Download PDF',
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            onPressed: () => openPdf(
+              fileName: '${quote.id}.pdf',
+              build: () => buildQuotationPdf(quote),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(child: StatusBadge(status: AppStatus.ofQuote(quote))),

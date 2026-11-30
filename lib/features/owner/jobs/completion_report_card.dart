@@ -8,9 +8,12 @@ import '../../../core/widgets/signature_pad.dart';
 /// Shows a finished job's report (Step 22): photos, checklist,
 /// serviced units, notes and the customer's signature.
 class CompletionReportCard extends StatelessWidget {
-  const CompletionReportCard({super.key, required this.report});
+  const CompletionReportCard({super.key, required this.report, this.onPdf});
 
   final JobCompletion report;
+
+  /// Step 25: shows a "Service report (PDF)" button when set.
+  final VoidCallback? onPdf;
 
   @override
   Widget build(BuildContext context) {
@@ -109,6 +112,15 @@ class CompletionReportCard extends StatelessWidget {
             'Signed by ${report.signedBy}',
             style: const TextStyle(fontSize: 13, color: AppColors.muted),
           ),
+          if (onPdf != null) ...[
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: onPdf,
+              icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+              label: const Text('Service report (PDF)'),
+            ),
+          ],
         ],
       ),
     );

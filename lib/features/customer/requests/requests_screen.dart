@@ -13,6 +13,7 @@ import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../auth/auth_service.dart';
 import '../../../core/utils/plural.dart';
+import '../../../core/pdf/pdf_documents.dart';
 
 /// Which list is showing.
 enum RequestsTab { services, quotations }
@@ -370,6 +371,19 @@ class _ServiceCard extends StatelessWidget {
               ),
             ],
           ),
+          // Step 25: the finished job's report as a PDF.
+          if (job.completion != null) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: () => openPdf(
+                fileName: '${job.id}-service-report.pdf',
+                build: () => buildServiceReportPdf(job),
+              ),
+              icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+              label: const Text('Service report (PDF)'),
+            ),
+          ],
           // Only while nobody has been scheduled yet.
           if (job.status == JobStatus.pending) ...[
             const SizedBox(height: 12),
