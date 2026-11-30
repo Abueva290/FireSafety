@@ -123,6 +123,29 @@ class ServiceJobRepository extends ChangeNotifier {
     _save(updated);
   }
 
+  /// The customer rates a completed job (once).
+  /// Returns false if it cannot be rated.
+  bool rate(String id, int stars, String comment) {
+    final index = _jobs.indexWhere((j) => j.id == id);
+    if (index == -1) return false;
+    final job = _jobs[index];
+    if (job.status != JobStatus.completed || job.rating != null) return false;
+    final rated = job.copyWith(
+      rating: stars.clamp(1, 5),
+      feedback: comment.trim().isEmpty ? null : comment.trim(),
+      ratedAt: DateTime.now(),
+    );
+    _jobs[index] = rated;
+    notifyListeners();
+    // update(), not set(): the rules let a customer change only these fields.
+    _db
+        ?.collection('service_jobs')
+        .doc(id)
+        .update(ratingToMap(rated))
+        .catchError((Object e) => debugPrint('Save rating: $e'));
+    return true;
+  }
+
   /// Jobs given to one staff member (their "My jobs" list).
   List<ServiceJob> assignedTo(String staffName) =>
       all.where((j) => j.assignedTo == staffName).toList();
@@ -154,7 +177,7 @@ class ServiceJobRepository extends ChangeNotifier {
 
   void complete(String id) => _setStatus(id, JobStatus.completed);
 
-  /// Customer cancels a request before it is scheduled (Step 23).
+  /// Customer cancels a request before it is scheduled.
   /// Returns false if it can no longer be cancelled.
   bool cancel(String id) {
     final job = findById(id);
@@ -163,7 +186,7 @@ class ServiceJobRepository extends ChangeNotifier {
     return true;
   }
 
-  /// Step 22: completes the job and saves the completion report.
+  /// Completes the job and saves the completion report.
   void completeWithReport(String id, JobCompletion report) {
     final job = findById(id);
     if (job == null) return;

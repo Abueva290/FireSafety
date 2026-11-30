@@ -276,7 +276,7 @@ class _UnitCard extends StatelessWidget {
       pillFg = AppColors.doneFg;
     }
 
-    // Tap the card to see the unit's full history (Step 21).
+    // Tap the card to see the unit's full history.
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => context.push('/my-units/unit/${unit.serial}'),

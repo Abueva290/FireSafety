@@ -14,6 +14,7 @@ import '../../../core/widgets/status_badge.dart';
 import '../../auth/auth_service.dart';
 import '../../../core/utils/plural.dart';
 import '../../../core/pdf/pdf_documents.dart';
+import '../../../core/widgets/star_rating.dart';
 
 /// Which list is showing.
 enum RequestsTab { services, quotations }
@@ -297,7 +298,7 @@ class _ServiceCard extends StatelessWidget {
 
   final ServiceJob job;
 
-  /// Step 23: cancel a request the shop has not scheduled yet.
+  /// Cancel a request the shop has not scheduled yet.
   Future<void> _cancel(BuildContext context) async {
     final repo = context.read<ServiceJobRepository>();
     final messenger = ScaffoldMessenger.of(context);
@@ -371,7 +372,39 @@ class _ServiceCard extends StatelessWidget {
               ),
             ],
           ),
-          // Step 25: the finished job's report as a PDF.
+          // Rate the finished job, or show the rating given.
+          if (job.status == JobStatus.completed) ...[
+            const SizedBox(height: 12),
+            if (job.rating == null)
+              FilledButton.icon(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => _RateSheet(job: job),
+                ),
+                icon: const Icon(Icons.star_rounded, size: 18),
+                label: const Text('Rate this service'),
+              )
+            else
+              Row(
+                children: [
+                  StarRating(value: job.rating!, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      job.feedback ?? 'Thank you for your rating!',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 13, color: AppColors.muted),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+
+          // The finished job's report as a PDF.
           if (job.completion != null) ...[
             const SizedBox(height: 12),
             OutlinedButton.icon(
@@ -617,7 +650,7 @@ class _QuoteCard extends StatelessWidget {
             ),
           ],
 
-          // Accepted or delivered: follow the order (Step 20).
+          // Accepted or delivered: follow the order.
           if (quote.status == QuoteStatus.accepted ||
               quote.status == QuoteStatus.delivered) ...[
             const SizedBox(height: 10),
@@ -666,6 +699,95 @@ class _QuoteCard extends StatelessWidget {
               ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 1–5 stars and an optional comment for a finished job.
+class _RateSheet extends StatefulWidget {
+  const _RateSheet({required this.job});
+
+  final ServiceJob job;
+
+  @override
+  State<_RateSheet> createState() => _RateSheetState();
+}
+
+class _RateSheetState extends State<_RateSheet> {
+  int _stars = 0;
+  final _comment = TextEditingController();
+
+  static const _words = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final messenger = ScaffoldMessenger.of(context); // before closing
+    final ok = context
+        .read<ServiceJobRepository>()
+        .rate(widget.job.id, _stars, _comment.text);
+    Navigator.pop(context);
+    messenger.showSnackBar(SnackBar(
+      content: Text(ok ? 'Thank you for rating ${widget.job.id}!'
+          : 'This job was already rated.'),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final job = widget.job;
+    return Padding(
+      // Move up with the keyboard
+      padding: EdgeInsets.fromLTRB(
+          20, 20, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'How was your ${job.type.label.toLowerCase()}?',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${job.id}${job.assignedTo == null ? '' : ' · by ${job.assignedTo}'}',
+            style: const TextStyle(color: AppColors.muted),
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: StarRating(
+              value: _stars,
+              size: 38,
+              onChanged: (v) => setState(() => _stars = v),
+            ),
+          ),
+          Center(
+            child: Text(
+              _stars == 0 ? 'Tap a star' : _words[_stars],
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _comment,
+            maxLines: 3,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              hintText: 'Tell us about the service (optional)',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _stars == 0 ? null : _submit,
+            child: const Text('Submit rating'),
+          ),
         ],
       ),
     );

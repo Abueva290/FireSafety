@@ -68,7 +68,7 @@ GoRouter createRouter(AuthService auth) {
         path: '/login',
         builder: (context, state) => const LoginScreen(),
       ),
-      // Notifications (Step 17): full screen, over the bottom bar.
+      // Notifications: full screen, over the bottom bar.
       GoRoute(
         path: '/notifications',
         builder: (context, state) => const NotificationsScreen(),
@@ -77,7 +77,7 @@ GoRouter createRouter(AuthService auth) {
         path: '/owner/notifications',
         builder: (context, state) => const NotificationsScreen(),
       ),
-      // Sales & reports (Step 26)
+      // Sales & reports
       GoRoute(
         path: '/owner/reports',
         builder: (context, state) => const ReportsScreen(),
@@ -121,7 +121,7 @@ GoRouter createRouter(AuthService auth) {
                 path: '/my-units',
                 builder: (context, state) => const MyUnitsScreen(),
                 routes: [
-                  // Unit history (Step 21), full screen
+                  // Unit history, full screen
                   GoRoute(
                     path: 'unit/:serial',
                     parentNavigatorKey: rootKey,
@@ -145,7 +145,7 @@ GoRouter createRouter(AuthService auth) {
                       : RequestsTab.services,
                 ),
                 routes: [
-                  // Order tracking (Step 20), full screen
+                  // Order tracking, full screen
                   GoRoute(
                     path: 'order/:id',
                     parentNavigatorKey: rootKey,
@@ -185,7 +185,7 @@ GoRouter createRouter(AuthService auth) {
                       jobId: state.pathParameters['id']!,
                     ),
                     routes: [
-                      // /owner/jobs/SR-2001/complete (Step 22)
+                      // /owner/jobs/SR-2001/complete
                       GoRoute(
                         path: 'complete',
                         parentNavigatorKey: rootKey,
@@ -215,13 +215,13 @@ GoRouter createRouter(AuthService auth) {
                   );
                 },
                 routes: [
-                  // /owner/inventory/scan -> QR scanner (Step 24)
+                  // /owner/inventory/scan -> QR scanner
                   GoRoute(
                     path: 'scan',
                     parentNavigatorKey: rootKey,
                     builder: (context, state) => const ScanUnitScreen(),
                   ),
-                  // /owner/inventory/unit/EXT-P1-0001 -> Unit history (Step 21)
+                  // /owner/inventory/unit/EXT-P1-0001 -> Unit history
                   GoRoute(
                     path: 'unit/:serial',
                     parentNavigatorKey: rootKey,

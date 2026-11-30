@@ -182,7 +182,7 @@ class _QuoteReviewScreenState extends State<QuoteReviewScreen> {
         scrolledUnderElevation: 0,
         title: Text(quote.id, style: Theme.of(context).textTheme.titleLarge),
         actions: [
-          // Step 25: printable quotation / delivery receipt
+          // Printable quotation / delivery receipt
           if (quote.total != null)
             IconButton(
             tooltip: 'Download PDF',

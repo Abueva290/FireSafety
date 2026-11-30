@@ -19,7 +19,7 @@ class ProductSales {
   final double amount;
 }
 
-/// Everything the Reports page shows (Step 26).
+/// Everything the Reports page shows.
 /// Sales count only DELIVERED orders, by their delivery date.
 class ReportsData {
   const ReportsData({
@@ -38,6 +38,9 @@ class ReportsData {
     required this.jobsByType,
     required this.jobsByStaff,
     required this.averageJobHours,
+    required this.averageRating,
+    required this.ratingCount,
+    required this.ratingByStaff,
   });
 
   final List<MonthSales> months; // oldest first, last 6 months
@@ -55,6 +58,9 @@ class ReportsData {
   final Map<ServiceType, int> jobsByType; // completed jobs
   final Map<String, int> jobsByStaff; // completed jobs per technician
   final double? averageJobHours; // request -> completed
+  final double? averageRating; // 1..5, null = no ratings yet
+  final int ratingCount;
+  final Map<String, double> ratingByStaff; // average stars per technician
 
   /// Change from last month, e.g. 0.25 = +25%. Null when last month was 0.
   double? get salesChange => lastMonthSales == 0
@@ -141,6 +147,14 @@ class ReportsData {
       }
     }
 
+    // ---------- ratings ----------
+    final rated = completed.where((j) => j.rating != null).toList();
+    final starsByStaff = <String, List<int>>{};
+    for (final j in rated) {
+      final who = j.completion?.completedBy ?? j.assignedTo ?? 'Unknown';
+      starsByStaff.putIfAbsent(who, () => []).add(j.rating!);
+    }
+
     return ReportsData(
       months: months,
       thisMonthSales: salesIn(thisMonth),
@@ -163,6 +177,14 @@ class ReportsData {
       jobsByType: byType,
       jobsByStaff: byStaff,
       averageJobHours: timed == 0 ? null : totalHours / timed,
+      averageRating: rated.isEmpty
+          ? null
+          : rated.fold(0, (sum, j) => sum + j.rating!) / rated.length,
+      ratingCount: rated.length,
+      ratingByStaff: {
+        for (final e in starsByStaff.entries)
+          e.key: e.value.reduce((a, b) => a + b) / e.value.length,
+      },
     );
   }
 }

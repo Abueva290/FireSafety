@@ -1,4 +1,4 @@
-# App icon (Step 19) - run:  dart run flutter_launcher_icons
+# App icon - run:  dart run flutter_launcher_icons
 flutter_launcher_icons:
   image_path: "assets/icon/app_icon.png"
   android: "launcher_icon"

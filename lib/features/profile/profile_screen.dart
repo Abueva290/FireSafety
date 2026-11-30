@@ -158,7 +158,7 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
-/// Edit profile (Step 18): change the name and contact number.
+/// Edit profile: change the name and contact number.
 /// The email and role cannot be changed here.
 class _EditProfileDialog extends StatefulWidget {
   const _EditProfileDialog({required this.name, required this.phone});

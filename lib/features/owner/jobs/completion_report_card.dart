@@ -5,14 +5,14 @@ import '../../../core/models/job_completion.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/signature_pad.dart';
 
-/// Shows a finished job's report (Step 22): photos, checklist,
+/// Shows a finished job's report: photos, checklist,
 /// serviced units, notes and the customer's signature.
 class CompletionReportCard extends StatelessWidget {
   const CompletionReportCard({super.key, required this.report, this.onPdf});
 
   final JobCompletion report;
 
-  /// Step 25: shows a "Service report (PDF)" button when set.
+  /// Shows a "Service report (PDF)" button when set.
   final VoidCallback? onPdf;
 
   @override

@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-/// The completion report the technician fills in (Step 22):
+/// The completion report the technician fills in:
 /// photos, checklist, serviced units, notes and the customer's signature.
 class JobCompletion {
   const JobCompletion({

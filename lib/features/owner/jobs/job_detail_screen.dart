@@ -14,6 +14,7 @@ import 'job_tile.dart';
 import 'package:go_router/go_router.dart';
 import 'completion_report_card.dart';
 import '../../../core/pdf/pdf_documents.dart';
+import '../../../core/widgets/star_rating.dart';
 
 /// One service job: customer, service, assignment, timeline, activity log,
 /// and the next action (Assign / Start job / Mark as completed).
@@ -262,6 +263,37 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
           _assignmentCard(job, isOwner),
           const SizedBox(height: 12),
           _timelineCard(job),
+          // The customer's rating
+          if (job.rating != null) ...[
+            const SizedBox(height: 12),
+            _box(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _title('Customer rating'),
+                  Row(
+                    children: [
+                      StarRating(value: job.rating!),
+                      const SizedBox(width: 8),
+                      Text('${job.rating}/5',
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                  if (job.feedback != null) ...[
+                    const SizedBox(height: 6),
+                    Text('"${job.feedback}"',
+                        style: const TextStyle(fontStyle: FontStyle.italic)),
+                  ],
+                  if (job.ratedAt != null) ...[
+                    const SizedBox(height: 4),
+                    Text('${job.contactName} · ${formatDateTime(job.ratedAt!)}',
+                        style: const TextStyle(
+                            fontSize: 12.5, color: AppColors.muted)),
+                  ],
+                ],
+              ),
+            ),
+          ],
           if (job.completion != null) ...[
             const SizedBox(height: 12),
             CompletionReportCard(
@@ -580,7 +612,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       );
     } else if (job.status == JobStatus.inProgress && canWork) {
       button = FilledButton(
-        // Step 22: fill in the completion report first
+        // Fill in the completion report first
         onPressed: () => context.push('/owner/jobs/${job.id}/complete'),
         child: const Text('Complete job'),
       );

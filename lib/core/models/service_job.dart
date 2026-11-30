@@ -64,6 +64,9 @@ class ServiceJob {
     this.assignedAt,
     this.targetCompletion,
     this.completion,
+    this.rating,
+    this.feedback,
+    this.ratedAt,
     Map<JobStatus, DateTime>? history,
   }) : history = history ?? {JobStatus.pending: createdAt};
 
@@ -86,8 +89,13 @@ class ServiceJob {
   final DateTime? assignedAt;
   final DateTime? targetCompletion;
 
-  /// Completion report (Step 22), filled in when the job is completed.
+  /// Completion report, filled in when the job is completed.
   final JobCompletion? completion;
+
+  /// Customer's rating after the job: 1 to 5 stars + comment.
+  final int? rating;
+  final String? feedback;
+  final DateTime? ratedAt;
 
   /// When each status was reached (for the timeline and timestamps).
   final Map<JobStatus, DateTime> history;
@@ -107,6 +115,9 @@ class ServiceJob {
     DateTime? assignedAt,
     DateTime? targetCompletion,
     JobCompletion? completion,
+    int? rating,
+    String? feedback,
+    DateTime? ratedAt,
   }) {
     final newHistory = Map<JobStatus, DateTime>.from(history);
     if (status != null && !newHistory.containsKey(status)) {
@@ -130,6 +141,9 @@ class ServiceJob {
       assignedAt: assignedAt ?? this.assignedAt,
       targetCompletion: targetCompletion ?? this.targetCompletion,
       completion: completion ?? this.completion,
+      rating: rating ?? this.rating,
+      feedback: feedback ?? this.feedback,
+      ratedAt: ratedAt ?? this.ratedAt,
       history: newHistory,
     );
   }

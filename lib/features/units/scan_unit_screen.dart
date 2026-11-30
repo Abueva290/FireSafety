@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 
-/// Step 24: scan the QR tag on a unit.
+/// Scan the QR tag on a unit.
 /// The QR code holds only the serial number, e.g. EXT-P1-0001.
 /// Closes with the serial (or [typeInstead]); the caller opens the page.
 class ScanUnitScreen extends StatefulWidget {

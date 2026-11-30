@@ -14,7 +14,7 @@ import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/signature_pad.dart';
 import '../../auth/auth_service.dart';
 
-/// Complete job (Step 22): before/after photos, checklist, serviced units
+/// Complete job: before/after photos, checklist, serviced units
 /// with their next refill date, notes, and the customer's signature.
 class CompleteJobScreen extends StatefulWidget {
   const CompleteJobScreen({super.key, required this.jobId});

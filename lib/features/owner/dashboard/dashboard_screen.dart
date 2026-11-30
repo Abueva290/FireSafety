@@ -85,7 +85,7 @@ class DashboardScreen extends StatelessWidget {
             ),
           ),
 
-          // ---------- Sales & reports (Step 26, owner only) ----------
+          // ---------- Sales & reports (owner only) ----------
           if (user?.role == UserRole.owner)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
@@ -204,7 +204,7 @@ class DashboardScreen extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              const NotificationBell(dark: true), // Step 17
+              const NotificationBell(dark: true),
             ],
           ),
           const SizedBox(height: 12),

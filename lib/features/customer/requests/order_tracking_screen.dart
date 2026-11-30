@@ -13,7 +13,7 @@ import '../../../core/widgets/status_badge.dart';
 import '../catalog/product_image.dart';
 import '../../../core/pdf/pdf_documents.dart';
 
-/// Order tracking (Step 20): follows one quotation from the request
+/// Order tracking: follows one quotation from the request
 /// until the units are delivered. Opened from My requests -> Quotations.
 class OrderTrackingScreen extends StatelessWidget {
   const OrderTrackingScreen({super.key, required this.quoteId});
@@ -34,7 +34,7 @@ class OrderTrackingScreen extends StatelessWidget {
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
         actions: [
-          // Step 25: printable quotation / delivery receipt
+          // Printable quotation / delivery receipt
           if (quote != null && quote.total != null)
             IconButton(
             tooltip: 'Download PDF',

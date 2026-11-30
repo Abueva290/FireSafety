@@ -36,7 +36,7 @@ class _FireSafeAppState extends State<FireSafeApp> {
   final AuthService _auth = AuthService();
   late final GoRouter _router = createRouter(_auth);
 
-  // All data is saved in Cloud Firestore (Step 15C).
+  // All data is saved in Cloud Firestore.
   // Inventory needs the product list (to keep stock numbers in step).
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   late final ProductRepository _products = ProductRepository(db: _db);

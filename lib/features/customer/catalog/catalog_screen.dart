@@ -120,7 +120,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
               ],
             ),
           ),
-          const NotificationBell(), // unread count (Step 17)
+          const NotificationBell(), // unread count
           const SizedBox(width: 8),
           const BasketButton(), // goes to the basket, shows the count
         ],

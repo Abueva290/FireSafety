@@ -1,4 +1,4 @@
-# Splash screen (Step 19) - run:  dart run flutter_native_splash:create
+# Splash screen - run:  dart run flutter_native_splash:create
 flutter_native_splash:
   color: "#FFFFFF"
   image: assets/icon/splash_logo.png

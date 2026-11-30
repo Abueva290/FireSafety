@@ -72,4 +72,33 @@ void main() {
     expect(data.jobsByStaff['Staff One'], 1);
     expect(data.averageJobHours, 6);
   });
+
+  test('ratings are averaged per technician', () {
+    final day = DateTime(2026, 12, 1);
+    ServiceJob rated(String id, String staff, int stars) => ServiceJob(
+          id: id,
+          customerId: 'c1',
+          contactName: 'Juan',
+          contactNumber: '09171234567',
+          address: 'Davao City',
+          type: ServiceType.inspection,
+          units: 1,
+          details: '',
+          preferredDate: day,
+          timeSlot: TimeSlot.morning1,
+          createdAt: day,
+          status: JobStatus.completed,
+          assignedTo: staff,
+          rating: stars,
+          ratedAt: day,
+        );
+    final data = ReportsData.from(now: now, quotes: const [], jobs: [
+      rated('SR-1', 'Ana', 5),
+      rated('SR-2', 'Ana', 4),
+      rated('SR-3', 'Ben', 3),
+    ]);
+    expect(data.ratingCount, 3);
+    expect(data.averageRating, 4.0);
+    expect(data.ratingByStaff['Ana'], 4.5);
+  });
 }

@@ -87,7 +87,7 @@ class _OwnerInventoryScreenState extends State<OwnerInventoryScreen> {
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                 ),
-                // Step 21: open one unit by its serial number
+                // Open one unit by its serial number
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 40),

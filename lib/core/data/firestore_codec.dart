@@ -134,6 +134,16 @@ Map<String, dynamic> jobToMap(ServiceJob j) => {
         for (final e in j.history.entries) e.key.name: _ts(e.value),
       },
       'completion': j.completion == null ? null : completionToMap(j.completion!),
+      'rating': j.rating,
+      'feedback': j.feedback,
+      'ratedAt': _ts(j.ratedAt),
+    };
+
+/// Only the rating fields, so a customer's update touches nothing else.
+Map<String, dynamic> ratingToMap(ServiceJob j) => {
+      'rating': j.rating,
+      'feedback': j.feedback,
+      'ratedAt': _ts(j.ratedAt),
     };
 
 Map<String, dynamic> completionToMap(JobCompletion c) => {
@@ -197,6 +207,9 @@ ServiceJob jobFromMap(Map<String, dynamic> m) {
     assignedAt: _date(m['assignedAt']),
     targetCompletion: _date(m['targetCompletion']),
     completion: completionFromMap(m['completion']),
+    rating: (m['rating'] as num?)?.toInt(),
+    feedback: m['feedback'] as String?,
+    ratedAt: _date(m['ratedAt']),
     history: history.isEmpty ? null : history,
   );
 }

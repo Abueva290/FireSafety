@@ -8,8 +8,9 @@ import '../../../core/data/service_job_repository.dart';
 import '../../../core/models/product.dart';
 import '../../../core/models/service_job.dart';
 import 'reports_data.dart';
+import '../../../core/widgets/star_rating.dart';
 
-/// Sales & reports for the owner (Step 26).
+/// Sales & reports for the owner.
 class ReportsScreen extends StatelessWidget {
   const ReportsScreen({super.key});
 
@@ -65,6 +66,50 @@ class ReportsScreen extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 12),
+          // What customers think of the service
+          _Box(
+            title: 'Customer ratings',
+            subtitle: '${data.ratingCount} rating(s) on completed jobs',
+            child: data.averageRating == null
+                ? const _Empty('No ratings yet.')
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            data.averageRating!.toStringAsFixed(1),
+                            style: GoogleFonts.archivo(
+                              fontSize: 30,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          StarRating(value: data.averageRating!.round()),
+                        ],
+                      ),
+                      if (data.ratingByStaff.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        const _Label('BY TECHNICIAN'),
+                        for (final e in data.ratingByStaff.entries)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Row(
+                              children: [
+                                Expanded(child: Text(e.key)),
+                                StarRating(value: e.value.round(), size: 16),
+                                const SizedBox(width: 6),
+                                Text(e.value.toStringAsFixed(1),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w700)),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ],
+                  ),
           ),
           const SizedBox(height: 12),
           _Box(

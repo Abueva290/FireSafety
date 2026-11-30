@@ -235,6 +235,7 @@ List<Notice> _owner(
       time: j.createdAt,
       route: '/owner/jobs/${j.id}',
     ));
+    if (j.ratedAt != null) list.add(_rated(j));
     final cancelled = j.history[JobStatus.cancelled];
     if (cancelled != null) {
       list.add(Notice(
@@ -256,6 +257,7 @@ List<Notice> _owner(
 List<Notice> _staff(AppUser user, List<ServiceJob> jobs, DateTime now) {
   final list = <Notice>[];
   for (final j in jobs.where((j) => j.assignedTo == user.name)) {
+    if (j.ratedAt != null) list.add(_rated(j));
     if (j.assignedAt != null) {
       final when = j.targetCompletion == null
           ? ''
@@ -273,6 +275,17 @@ List<Notice> _staff(AppUser user, List<ServiceJob> jobs, DateTime now) {
   }
   return list;
 }
+
+/// A customer rated a finished job.
+Notice _rated(ServiceJob j) => Notice(
+      id: 'rated-${j.id}',
+      kind: (j.rating ?? 0) <= 2 ? NoticeKind.alert : NoticeKind.order,
+      title: 'New rating: ${'★' * (j.rating ?? 0)}${'☆' * (5 - (j.rating ?? 0))}',
+      body: '${j.contactName} rated ${j.id} (${j.type.label})'
+          '${j.feedback == null ? '.' : ': "${j.feedback}"'}',
+      time: j.ratedAt!,
+      route: '/owner/jobs/${j.id}',
+    );
 
 Notice _overdue(ServiceJob j) => Notice(
       id: 'overdue-${j.id}',

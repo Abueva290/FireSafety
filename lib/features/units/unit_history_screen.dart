@@ -14,7 +14,7 @@ import '../auth/auth_service.dart';
 import '../customer/catalog/product_image.dart';
 import 'scan_unit_screen.dart';
 
-/// Unit history (Step 21): everything about one serial number.
+/// Unit history: everything about one serial number.
 /// Customers open it from My units; owner and staff from Inventory
 /// or "Find by serial".
 class UnitHistoryScreen extends StatelessWidget {
@@ -37,7 +37,7 @@ class UnitHistoryScreen extends StatelessWidget {
           onSubmitted: (v) => Navigator.pop(dialogContext, v),
         ),
         actions: [
-          // Step 24: use the camera instead of typing
+          // Use the camera instead of typing
           TextButton.icon(
             onPressed: () => Navigator.pop(dialogContext, _scan),
             icon: const Icon(Icons.qr_code_scanner, size: 18),
@@ -477,7 +477,7 @@ class _NotFound extends StatelessWidget {
   }
 }
 
-/// Step 24: the unit's QR tag (holds only the serial number).
+/// The unit's QR tag (holds only the serial number).
 /// Owner/staff can print it and stick it on the cylinder.
 class _QrTag extends StatelessWidget {
   const _QrTag({required this.serial});

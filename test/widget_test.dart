@@ -22,5 +22,5 @@ void main() {
   });
 
   // AuthService now talks to Firebase, so it is tested by signing in
-  // in the running app (see Step 15B), not here.
+  // in the running app, not here.
 }

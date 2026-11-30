@@ -71,7 +71,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # FireSafe pictures (Step 16)
+  # FireSafe pictures
   assets:
     - assets/images/
     - assets/products/

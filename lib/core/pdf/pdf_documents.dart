@@ -12,7 +12,7 @@ import '../models/quotation.dart';
 import '../models/service_job.dart';
 import '../utils/date_format.dart';
 
-/// Step 25: printable PDFs.
+/// Printable PDFs.
 ///  - Quotation / delivery receipt (customer and owner)
 ///  - Service report with checklist, photos and signature
 ///
