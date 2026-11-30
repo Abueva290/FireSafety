@@ -28,6 +28,7 @@ import '../features/customer/requests/order_tracking_screen.dart';
 import '../features/units/scan_unit_screen.dart';
 import '../features/units/unit_history_screen.dart';
 import '../features/owner/jobs/complete_job_screen.dart';
+import '../features/owner/reports/reports_screen.dart';
 
 /// Every page of the app and its address.
 /// The router listens to [auth]: when someone signs in or out,
@@ -75,6 +76,11 @@ GoRouter createRouter(AuthService auth) {
       GoRoute(
         path: '/owner/notifications',
         builder: (context, state) => const NotificationsScreen(),
+      ),
+      // Sales & reports (Step 26)
+      GoRoute(
+        path: '/owner/reports',
+        builder: (context, state) => const ReportsScreen(),
       ),
       GoRoute(
         path: '/register',

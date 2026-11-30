@@ -13,6 +13,7 @@ import '../../auth/auth_service.dart';
 import '../jobs/job_tile.dart';
 import 'dashboard_stats.dart';
 import '../../notifications/notifications_screen.dart';
+import '../../../core/models/app_user.dart';
 
 /// Owner / staff home: KPI cards, open jobs, recent activity.
 class DashboardScreen extends StatelessWidget {
@@ -83,6 +84,40 @@ class DashboardScreen extends StatelessWidget {
               ],
             ),
           ),
+
+          // ---------- Sales & reports (Step 26, owner only) ----------
+          if (user?.role == UserRole.owner)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: Material(
+                color: AppColors.ink,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => context.push('/owner/reports'),
+                  child: const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Icon(Icons.insights, color: Colors.white),
+                        SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Sales & reports',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Icon(Icons.chevron_right, color: Colors.white),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
 
           // ---------- Open service jobs ----------
           _sectionTitle(
