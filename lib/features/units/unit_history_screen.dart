@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../app/theme.dart';
 import '../../core/data/inventory_repository.dart';
@@ -11,6 +12,7 @@ import '../../core/models/stock_unit.dart';
 import '../../core/utils/date_format.dart';
 import '../auth/auth_service.dart';
 import '../customer/catalog/product_image.dart';
+import 'scan_unit_screen.dart';
 
 /// Unit history (Step 21): everything about one serial number.
 /// Customers open it from My units; owner and staff from Inventory
@@ -26,7 +28,7 @@ class UnitHistoryScreen extends StatelessWidget {
     final serial = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Find by serial number'),
+        title: const Text('Find a unit'),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -35,6 +37,12 @@ class UnitHistoryScreen extends StatelessWidget {
           onSubmitted: (v) => Navigator.pop(dialogContext, v),
         ),
         actions: [
+          // Step 24: use the camera instead of typing
+          TextButton.icon(
+            onPressed: () => Navigator.pop(dialogContext, _scan),
+            icon: const Icon(Icons.qr_code_scanner, size: 18),
+            label: const Text('Scan QR'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancel'),
@@ -47,11 +55,27 @@ class UnitHistoryScreen extends StatelessWidget {
         ],
       ),
     );
-    controller.dispose();
+    // (The controller is not disposed here on purpose: the dialog is
+    // still animating closed and its text field still uses it.)
+    if (!context.mounted) return;
+    if (serial == _scan) {
+      // Open the camera; it comes back with the scanned serial.
+      final scanned = await context.push<String>('/owner/inventory/scan');
+      if (scanned == null || !context.mounted) return;
+      if (scanned == ScanUnitScreen.typeInstead) {
+        await findBySerial(context); // ask again, by typing
+        return;
+      }
+      context.push('/owner/inventory/unit/$scanned');
+      return;
+    }
     final cleaned = serial?.trim().toUpperCase() ?? '';
-    if (cleaned.isEmpty || !context.mounted) return;
+    if (cleaned.isEmpty) return;
     context.push('/owner/inventory/unit/$cleaned');
   }
+
+  /// Answer from the dialog meaning "open the camera scanner".
+  static const _scan = '__scan__';
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +104,10 @@ class UnitHistoryScreen extends StatelessWidget {
                 _Header(unit: unit, product: product, isBusiness: isBusiness),
                 const SizedBox(height: 12),
                 _Timeline(unit: unit, product: product),
+                if (isBusiness) ...[
+                  const SizedBox(height: 12),
+                  _QrTag(serial: unit.serial),
+                ],
               ],
             ),
     );
@@ -444,6 +472,55 @@ class _NotFound extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Step 24: the unit's QR tag (holds only the serial number).
+/// Owner/staff can print it and stick it on the cylinder.
+class _QrTag extends StatelessWidget {
+  const _QrTag({required this.serial});
+
+  final String serial;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Box(
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            color: Colors.white,
+            child: QrImageView(data: serial, size: 112),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'QR tag',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  serial,
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Print this and stick it on the unit. Scanning it in '
+                  'Inventory opens this page.',
+                  style: TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

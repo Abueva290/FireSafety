@@ -25,6 +25,7 @@ import '../features/owner/quotes/quote_review_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/customer/requests/order_tracking_screen.dart';
+import '../features/units/scan_unit_screen.dart';
 import '../features/units/unit_history_screen.dart';
 import '../features/owner/jobs/complete_job_screen.dart';
 
@@ -208,6 +209,12 @@ GoRouter createRouter(AuthService auth) {
                   );
                 },
                 routes: [
+                  // /owner/inventory/scan -> QR scanner (Step 24)
+                  GoRoute(
+                    path: 'scan',
+                    parentNavigatorKey: rootKey,
+                    builder: (context, state) => const ScanUnitScreen(),
+                  ),
                   // /owner/inventory/unit/EXT-P1-0001 -> Unit history (Step 21)
                   GoRoute(
                     path: 'unit/:serial',
