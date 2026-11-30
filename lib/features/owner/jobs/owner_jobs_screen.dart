@@ -48,6 +48,7 @@ class _OwnerJobsScreenState extends State<OwnerJobsScreen> {
       AppStatus.inProgress,
       AppStatus.overdue,
       AppStatus.completed,
+      AppStatus.cancelled,
     ];
 
     return Scaffold(

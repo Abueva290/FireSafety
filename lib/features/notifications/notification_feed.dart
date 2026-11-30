@@ -235,6 +235,17 @@ List<Notice> _owner(
       time: j.createdAt,
       route: '/owner/jobs/${j.id}',
     ));
+    final cancelled = j.history[JobStatus.cancelled];
+    if (cancelled != null) {
+      list.add(Notice(
+        id: 'cancelled-${j.id}',
+        kind: NoticeKind.alert,
+        title: 'Service request cancelled',
+        body: '${j.contactName} cancelled ${j.id} (${j.type.label}).',
+        time: cancelled,
+        route: '/owner/jobs/${j.id}',
+      ));
+    }
     if (j.isOverdue) list.add(_overdue(j));
   }
   return list;

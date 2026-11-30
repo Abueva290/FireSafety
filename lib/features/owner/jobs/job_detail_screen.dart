@@ -337,7 +337,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
 
   Widget _assignmentCard(ServiceJob job, bool isOwner) {
     final assigned = job.assignedTo != null;
-    final canReassign = isOwner && job.status != JobStatus.completed;
+    final canReassign = isOwner &&
+        job.status != JobStatus.completed &&
+        job.status != JobStatus.cancelled;
 
     return _box(
       child: Column(
@@ -422,8 +424,20 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _title('Progress'),
-          for (var i = 0; i < JobStatus.values.length; i++)
-            _timelineRow(job, JobStatus.values[i], last: i == JobStatus.values.length - 1),
+          if (job.status == JobStatus.cancelled)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'Cancelled by ${job.contactName} on '
+                '${formatDateTime(job.history[JobStatus.cancelled]!)}.',
+                style: const TextStyle(
+                  color: AppColors.overdueFg,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          for (var i = 0; i < JobStatus.flow.length; i++)
+            _timelineRow(job, JobStatus.flow[i], last: i == JobStatus.flow.length - 1),
         ],
       ),
     );
@@ -506,6 +520,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
               'Scheduled: assigned to ${job.assignedTo} by ${job.assignedBy}',
             JobStatus.inProgress => '${job.assignedTo ?? 'Staff'} started the job',
             JobStatus.completed => '${job.assignedTo ?? 'Staff'} completed the job',
+            JobStatus.cancelled => '${job.contactName} cancelled the request',
           },
         ),
       if (job.assignedAt != null &&

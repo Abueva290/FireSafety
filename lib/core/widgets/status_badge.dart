@@ -14,6 +14,7 @@ enum AppStatus {
   scheduled('Scheduled', AppColors.scheduledBg, AppColors.scheduledFg),
   inProgress('In progress', AppColors.progressBg, AppColors.progressFg),
   completed('Completed', AppColors.pendingBg, AppColors.pendingFg),
+  cancelled('Cancelled', AppColors.pendingBg, AppColors.muted),
   overdue('Overdue', AppColors.overdueBg, AppColors.overdueFg);
 
   const AppStatus(this.label, this.background, this.foreground);
@@ -50,6 +51,8 @@ enum AppStatus {
         return AppStatus.inProgress;
       case JobStatus.completed:
         return AppStatus.completed;
+      case JobStatus.cancelled:
+        return AppStatus.cancelled;
     }
   }
 }

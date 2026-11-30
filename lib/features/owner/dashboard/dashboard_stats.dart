@@ -47,7 +47,10 @@ class DashboardStats {
     int activityLimit = 6,
   }) {
     // Open jobs: overdue on top, then by the customer's preferred date.
-    final open = jobs.all.where((j) => j.status != JobStatus.completed).toList()
+    final open = jobs.all
+        .where((j) =>
+            j.status != JobStatus.completed && j.status != JobStatus.cancelled)
+        .toList()
       ..sort((a, b) {
         if (a.isOverdue != b.isOverdue) return a.isOverdue ? -1 : 1;
         return a.preferredDate.compareTo(b.preferredDate);
@@ -65,9 +68,12 @@ class DashboardStats {
         for (final entry in j.history.entries)
           ActivityItem(
             time: entry.value,
-            text: entry.key == JobStatus.pending
-                ? '${j.contactName} requested ${j.type.label.toLowerCase()} (${j.id})'
-                : '${j.id} moved to ${entry.key.label}',
+            text: switch (entry.key) {
+              JobStatus.pending =>
+                '${j.contactName} requested ${j.type.label.toLowerCase()} (${j.id})',
+              JobStatus.cancelled => '${j.contactName} cancelled ${j.id}',
+              _ => '${j.id} moved to ${entry.key.label}',
+            },
             color: _statusColor(entry.key),
           ),
     ]..sort((a, b) => b.time.compareTo(a.time)); // newest first
@@ -92,6 +98,8 @@ class DashboardStats {
         return AppColors.progressFg;
       case JobStatus.completed:
         return AppColors.doneFg;
+      case JobStatus.cancelled:
+        return AppColors.muted;
     }
   }
 }

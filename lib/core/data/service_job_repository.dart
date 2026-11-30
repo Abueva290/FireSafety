@@ -154,6 +154,15 @@ class ServiceJobRepository extends ChangeNotifier {
 
   void complete(String id) => _setStatus(id, JobStatus.completed);
 
+  /// Customer cancels a request before it is scheduled (Step 23).
+  /// Returns false if it can no longer be cancelled.
+  bool cancel(String id) {
+    final job = findById(id);
+    if (job == null || job.status != JobStatus.pending) return false;
+    _setStatus(id, JobStatus.cancelled);
+    return true;
+  }
+
   /// Step 22: completes the job and saves the completion report.
   void completeWithReport(String id, JobCompletion report) {
     final job = findById(id);

@@ -58,6 +58,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
             AppStatus.inProgress,
             AppStatus.completed,
             AppStatus.overdue,
+            AppStatus.cancelled,
           ]
         : const [
             AppStatus.pending,
@@ -295,6 +296,40 @@ class _ServiceCard extends StatelessWidget {
 
   final ServiceJob job;
 
+  /// Step 23: cancel a request the shop has not scheduled yet.
+  Future<void> _cancel(BuildContext context) async {
+    final repo = context.read<ServiceJobRepository>();
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Cancel ${job.id}?'),
+        content: Text(
+          'Your ${job.type.label.toLowerCase()} request for '
+          '${formatDate(job.preferredDate)} will be cancelled.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Keep it'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Cancel request'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final done = repo.cancel(job.id);
+    messenger.showSnackBar(SnackBar(
+      content: Text(done
+          ? '${job.id} cancelled.'
+          : '${job.id} is already scheduled. Please call the shop to cancel.'),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     final status = AppStatus.ofJob(job);
@@ -335,6 +370,16 @@ class _ServiceCard extends StatelessWidget {
               ),
             ],
           ),
+          // Only while nobody has been scheduled yet.
+          if (job.status == JobStatus.pending) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: () => _cancel(context),
+              icon: const Icon(Icons.close, size: 18),
+              label: const Text('Cancel request'),
+            ),
+          ],
         ],
       ),
     );
@@ -350,7 +395,7 @@ class _ProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final current = job.status.index; // 0..3
+    final current = JobStatus.flow.indexOf(job.status); // -1 = cancelled
     final currentColor = job.isOverdue
         ? AppColors.overdueFg
         : AppStatus.ofJob(job).foreground;
@@ -359,7 +404,7 @@ class _ProgressBar extends StatelessWidget {
       label: 'Progress: step ${current + 1} of 4, ${job.status.label}',
       child: Row(
         children: [
-          for (var i = 0; i < JobStatus.values.length; i++) ...[
+          for (var i = 0; i < JobStatus.flow.length; i++) ...[
             if (i > 0) const SizedBox(width: 4),
             Expanded(
               child: Container(

@@ -47,7 +47,7 @@ void main() {
     j = repo.findById(job.id)!;
     expect(j.status, JobStatus.completed);
     // every step has a timestamp
-    expect(j.history.keys, containsAll(JobStatus.values));
+    expect(j.history.keys, containsAll(JobStatus.flow));
   });
 
   test('reassigning keeps the status', () {

@@ -33,7 +33,11 @@ enum JobStatus {
   pending('Pending'),
   scheduled('Scheduled'),
   inProgress('In progress'),
-  completed('Completed');
+  completed('Completed'),
+  cancelled('Cancelled'); // customer cancelled while still pending
+
+  /// The normal path of a job (Cancelled is not part of it).
+  static const flow = [pending, scheduled, inProgress, completed];
 
   const JobStatus(this.label);
 
@@ -92,6 +96,7 @@ class ServiceJob {
   bool get isOverdue =>
       targetCompletion != null &&
       status != JobStatus.completed &&
+      status != JobStatus.cancelled &&
       DateTime.now().isAfter(targetCompletion!);
 
   /// Makes a changed copy. Used when the owner/staff update the job.
