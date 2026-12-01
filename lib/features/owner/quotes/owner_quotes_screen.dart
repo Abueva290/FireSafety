@@ -36,7 +36,8 @@ class _OwnerQuotesScreenState extends State<OwnerQuotesScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           children: [
-            Text('Quotations', style: Theme.of(context).textTheme.headlineMedium),
+            Text('Orders & quotes',
+                style: Theme.of(context).textTheme.headlineMedium),
             SizedBox(
               height: 56,
               child: ListView(
@@ -131,7 +132,8 @@ class _OwnerQuoteCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${quote.id} · ${formatDate(quote.createdAt)}',
+                            '${quote.kind.label} ${quote.id} · '
+                            '${formatDate(quote.createdAt)}',
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -182,6 +184,15 @@ class _OwnerQuoteCard extends StatelessWidget {
                               ),
                             ),
                     ),
+                    // A placed order only needs the owner to confirm it.
+                    if (quote.isOrder && quote.status == QuoteStatus.pending)
+                      const Text(
+                        'Needs confirming',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.redDark,
+                        ),
+                      ),
                     const Icon(Icons.chevron_right, color: AppColors.muted),
                   ],
                 ),

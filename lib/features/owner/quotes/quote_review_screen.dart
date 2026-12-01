@@ -12,6 +12,7 @@ import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/app_input.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../../core/pdf/pdf_documents.dart';
+import '../../../core/data/product_repository.dart';
 
 /// Owner page for one quotation: set a price per item, then send or decline.
 /// After it is answered, the same page shows the prices read-only.
@@ -90,11 +91,40 @@ class _QuoteReviewScreenState extends State<QuoteReviewScreen> {
     _done('${quote.id} sent to ${quote.customerName}.');
   }
 
+  /// Direct order: check today's stock, then confirm it.
+  Future<void> _confirmOrder(Quotation quote) async {
+    final repo = context.read<QuotationRepository>();
+    final products = context.read<ProductRepository>();
+    for (final item in quote.items) {
+      final stock = products.findById(item.product.id)?.stock ?? 0;
+      if (item.quantity > stock) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Only $stock ${item.product.name} in stock. '
+              'Receive more units first, or decline the order.'),
+        ));
+        return;
+      }
+    }
+    final ok = await _confirm(
+      title: 'Confirm ${quote.id}?',
+      body: 'Total ${formatPeso(quote.total!)} '
+          '(${quote.paymentMethod ?? 'Cash on delivery'}). '
+          'The customer will be told the order is being prepared.',
+      action: 'Confirm order',
+    );
+    if (!ok || !mounted) return;
+    repo.confirmOrder(
+      quote.id,
+      message: _message.text.trim().isEmpty ? null : _message.text.trim(),
+    );
+    _done('${quote.id} confirmed.');
+  }
+
   Future<void> _decline(Quotation quote) async {
     final repo = context.read<QuotationRepository>();
     final ok = await _confirm(
       title: 'Decline ${quote.id}?',
-      body: 'The customer will see that this request was declined. '
+      body: 'The customer will see that this ${quote.isOrder ? 'order' : 'request'} was declined. '
           'Add a reason in the message box first if you want.',
       action: 'Decline',
     );
@@ -174,13 +204,16 @@ class _QuoteReviewScreenState extends State<QuoteReviewScreen> {
         body: const Center(child: Text('Quotation not found.')),
       );
     }
-    final editable = quote.status == QuoteStatus.pending;
+    // Quotation: the owner types the prices. Order: prices are fixed.
+    final answering = quote.status == QuoteStatus.pending;
+    final editable = answering && !quote.isOrder;
 
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.ground,
         scrolledUnderElevation: 0,
-        title: Text(quote.id, style: Theme.of(context).textTheme.titleLarge),
+        title: Text('${quote.kind.label} ${quote.id}',
+            style: Theme.of(context).textTheme.titleLarge),
         actions: [
           // Printable quotation / delivery receipt
           if (quote.total != null)
@@ -189,7 +222,15 @@ class _QuoteReviewScreenState extends State<QuoteReviewScreen> {
             icon: const Icon(Icons.picture_as_pdf_outlined),
             onPressed: () => openPdf(
               fileName: '${quote.id}.pdf',
-              build: () => buildQuotationPdf(quote),
+              build: () => buildQuotationPdf(
+                quote,
+                serials: [
+                  for (final u in context
+                      .read<InventoryRepository>()
+                      .ownedBy(quote.customerId))
+                    if (u.orderId == quote.id) u.serial,
+                ],
+              ),
             ),
           ),
           Padding(
@@ -231,7 +272,8 @@ class _QuoteReviewScreenState extends State<QuoteReviewScreen> {
                           ),
                         ),
                         Text(
-                          'Requested ${formatDateTime(quote.createdAt)}',
+                          '${quote.isOrder ? 'Ordered' : 'Requested'} '
+                          '${formatDateTime(quote.createdAt)}',
                           style: const TextStyle(
                             fontSize: 13,
                             color: AppColors.muted,
@@ -260,6 +302,32 @@ class _QuoteReviewScreenState extends State<QuoteReviewScreen> {
               ),
             ),
 
+            // ---------- Delivery and payment ----------
+            if (quote.deliveryAddress != null) ...[
+              const SizedBox(height: 12),
+              _box(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Delivery and payment',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.pendingFg,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    _detail(Icons.place_outlined, quote.deliveryAddress!),
+                    if (quote.contactNumber != null)
+                      _detail(Icons.call_outlined, quote.contactNumber!),
+                    if (quote.paymentMethod != null)
+                      _detail(Icons.payments_outlined, quote.paymentMethod!),
+                  ],
+                ),
+              ),
+            ],
+
             // ---------- Customer note ----------
             if (quote.notes.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -285,13 +353,15 @@ class _QuoteReviewScreenState extends State<QuoteReviewScreen> {
             const SizedBox(height: 16),
 
             // ---------- Message to the customer ----------
-            if (editable) ...[
+            if (answering) ...[
               const FieldLabel('Message to customer (optional)'),
               TextField(
                 controller: _message,
                 maxLines: 2,
                 decoration: appInputDecoration(
-                  hint: 'Delivery fee, how long this price is valid…',
+                  hint: quote.isOrder
+                      ? 'Delivery schedule, reason if declined…'
+                      : 'Delivery fee, how long this price is valid…',
                 ),
               ),
             ] else if (quote.ownerMessage != null)
@@ -304,7 +374,7 @@ class _QuoteReviewScreenState extends State<QuoteReviewScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: _bottomBar(quote, editable),
+      bottomNavigationBar: _bottomBar(quote, editable, answering),
     );
   }
 
@@ -390,7 +460,19 @@ class _QuoteReviewScreenState extends State<QuoteReviewScreen> {
     );
   }
 
-  Widget? _bottomBar(Quotation quote, bool editable) {
+  Widget _detail(IconData icon, String text) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 18, color: AppColors.muted),
+            const SizedBox(width: 8),
+            Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
+          ],
+        ),
+      );
+
+  Widget? _bottomBar(Quotation quote, bool editable, bool answering) {
     final total = editable ? _liveTotal(quote) : quote.total;
     if (total == null) return null; // declined before pricing
 
@@ -409,8 +491,8 @@ class _QuoteReviewScreenState extends State<QuoteReviewScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Quotation total',
-                    style: TextStyle(color: AppColors.muted)),
+                Text(quote.isOrder ? 'Order total' : 'Quotation total',
+                    style: const TextStyle(color: AppColors.muted)),
                 Text(
                   formatPeso(total),
                   style: GoogleFonts.archivo(
@@ -421,7 +503,7 @@ class _QuoteReviewScreenState extends State<QuoteReviewScreen> {
                 ),
               ],
             ),
-            if (editable) ...[
+            if (answering) ...[
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -437,8 +519,11 @@ class _QuoteReviewScreenState extends State<QuoteReviewScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton(
-                      onPressed: () => _send(quote),
-                      child: const Text('Send quotation'),
+                      onPressed: () => quote.isOrder
+                          ? _confirmOrder(quote)
+                          : _send(quote),
+                      child: Text(
+                          quote.isOrder ? 'Confirm order' : 'Send quotation'),
                     ),
                   ),
                 ],

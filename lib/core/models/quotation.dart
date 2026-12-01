@@ -13,6 +13,19 @@ enum QuoteStatus {
   final String label;
 }
 
+/// Quotation = the shop sets the price. Order = bought at the listed price.
+enum QuoteKind {
+  quotation('Quotation'),
+  order('Order');
+
+  const QuoteKind(this.label);
+
+  final String label;
+}
+
+/// How the customer will pay (no online payment in the app).
+const paymentMethods = ['Cash on delivery', 'Pay at pick-up'];
+
 /// One line of a quotation: a product and how many.
 class QuoteItem {
   const QuoteItem({
@@ -28,7 +41,9 @@ class QuoteItem {
   double? get lineTotal => unitPrice == null ? null : unitPrice! * quantity;
 }
 
-/// A request for prices, sent from the quotation basket.
+/// A request for prices, or a direct order, sent from the basket.
+/// Order:     pending (placed) -> accepted (confirmed) -> delivered
+/// Quotation: pending -> quoted -> accepted -> delivered
 class Quotation {
   const Quotation({
     required this.id,
@@ -42,6 +57,10 @@ class Quotation {
     this.respondedAt,
     this.acceptedAt,
     this.deliveredAt,
+    this.kind = QuoteKind.quotation,
+    this.deliveryAddress,
+    this.contactNumber,
+    this.paymentMethod,
   });
 
   final String id; // e.g. QT-1001
@@ -55,6 +74,12 @@ class Quotation {
   final DateTime? respondedAt; // when the owner priced or declined it
   final DateTime? acceptedAt; // when the customer accepted the price
   final DateTime? deliveredAt; // when the order was delivered
+  final QuoteKind kind;
+  final String? deliveryAddress; // where to deliver
+  final String? contactNumber; // who to call on delivery
+  final String? paymentMethod; // e.g. Cash on delivery
+
+  bool get isOrder => kind == QuoteKind.order;
 
   int get totalUnits => items.fold(0, (sum, item) => sum + item.quantity);
 
@@ -72,6 +97,9 @@ class Quotation {
     DateTime? respondedAt,
     DateTime? acceptedAt,
     DateTime? deliveredAt,
+    String? deliveryAddress,
+    String? contactNumber,
+    String? paymentMethod,
   }) {
     return Quotation(
       id: id,
@@ -85,6 +113,10 @@ class Quotation {
       respondedAt: respondedAt ?? this.respondedAt,
       acceptedAt: acceptedAt ?? this.acceptedAt,
       deliveredAt: deliveredAt ?? this.deliveredAt,
+      kind: kind,
+      deliveryAddress: deliveryAddress ?? this.deliveryAddress,
+      contactNumber: contactNumber ?? this.contactNumber,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
     );
   }
 }

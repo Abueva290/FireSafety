@@ -84,16 +84,26 @@ List<Notice> _customer(
   for (final q in quotes.where((q) => q.customerId == user.id)) {
     final total = q.total;
     if (q.respondedAt != null && q.status != QuoteStatus.declined) {
-      list.add(Notice(
-        id: 'quoted-${q.id}',
-        kind: NoticeKind.quote,
-        title: 'Your quotation is ready',
-        body: '${q.id}: the shop sent a price'
-            '${total == null ? '' : ' of ${formatPeso(total)}'}. '
-            'Tap to review and accept it.',
-        time: q.respondedAt!,
-        route: '/requests?tab=quotations',
-      ));
+      list.add(q.isOrder
+          ? Notice(
+              id: 'confirmed-${q.id}',
+              kind: NoticeKind.order,
+              title: 'Order confirmed',
+              body: '${q.id} is confirmed and being prepared'
+                  '${total == null ? '' : ' (${formatPeso(total)})'}.',
+              time: q.respondedAt!,
+              route: '/requests/order/${q.id}',
+            )
+          : Notice(
+              id: 'quoted-${q.id}',
+              kind: NoticeKind.quote,
+              title: 'Your quotation is ready',
+              body: '${q.id}: the shop sent a price'
+                  '${total == null ? '' : ' of ${formatPeso(total)}'}. '
+                  'Tap to review and accept it.',
+              time: q.respondedAt!,
+              route: '/requests?tab=quotations',
+            ));
     }
     // (A request the customer cancelled themselves needs no notice.)
     if (q.status == QuoteStatus.declined &&
@@ -102,7 +112,7 @@ List<Notice> _customer(
       list.add(Notice(
         id: 'declined-${q.id}',
         kind: NoticeKind.alert,
-        title: 'Quotation declined',
+        title: '${q.kind.label} declined',
         body: '${q.id} was declined.'
             '${q.ownerMessage == null ? '' : ' Note: ${q.ownerMessage}'}',
         time: q.respondedAt!,
@@ -203,16 +213,22 @@ List<Notice> _owner(
     if (q.status == QuoteStatus.pending) {
       list.add(Notice(
         id: 'new-${q.id}',
-        kind: NoticeKind.quote,
-        title: 'New quotation request',
-        body: '${q.customerName} asked for prices: '
-            '${countLabel(q.items.length, 'product')}, '
-            '${countLabel(q.totalUnits, 'unit')}.',
+        kind: q.isOrder ? NoticeKind.order : NoticeKind.quote,
+        title: q.isOrder ? 'New order' : 'New quotation request',
+        body: q.isOrder
+            ? '${q.customerName} ordered '
+                '${countLabel(q.totalUnits, 'unit')}'
+                '${q.total == null ? '' : ' (${formatPeso(q.total!)})'}. '
+                'Confirm it.'
+            : '${q.customerName} asked for prices: '
+                '${countLabel(q.items.length, 'product')}, '
+                '${countLabel(q.totalUnits, 'unit')}.',
         time: q.createdAt,
         route: '/owner/quotes/${q.id}',
       ));
     }
-    if (q.acceptedAt != null) {
+    // (An order is "accepted" by the owner, so it needs no notice.)
+    if (q.acceptedAt != null && !q.isOrder) {
       list.add(Notice(
         id: 'accepted-${q.id}',
         kind: NoticeKind.order,

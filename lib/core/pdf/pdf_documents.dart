@@ -16,16 +16,36 @@ import '../utils/date_format.dart';
 ///  - Quotation / delivery receipt (customer and owner)
 ///  - Service report with checklist, photos and signature
 ///
-/// Amounts use "PHP" because the built-in PDF font has no peso sign.
+/// Amounts use the peso sign when the Noto Sans font can be downloaded,
+/// otherwise "PHP" (the built-in PDF font has no peso sign).
 
 const _shop = 'Marcus Fire Protection Trading';
+const _shopContact = '0936 220 1840  ·  marcusfireprotection@gmail.com';
+const _quoteValidDays = 30;
 const _red = PdfColor.fromInt(0xFFC62A1F);
 const _ink = PdfColor.fromInt(0xFF1A1D21);
 const _muted = PdfColor.fromInt(0xFF5B616B);
 const _line = PdfColor.fromInt(0xFFE3E1DC);
 const _ground = PdfColor.fromInt(0xFFF6F5F2);
 
-String _php(double amount) => 'PHP ${formatPeso(amount).replaceAll('₱', '')}';
+bool _hasPeso = false; // true once a font with ₱ is loaded
+
+String _php(double amount) => _hasPeso
+    ? formatPeso(amount)
+    : 'PHP ${formatPeso(amount).replaceAll('₱', '')}';
+
+/// Noto Sans (has ₱). Needs internet; falls back to the built-in font.
+Future<pw.ThemeData> _theme() async {
+  try {
+    final base = await PdfGoogleFonts.notoSansRegular();
+    final bold = await PdfGoogleFonts.notoSansBold();
+    _hasPeso = true;
+    return pw.ThemeData.withFont(base: base, bold: bold);
+  } catch (_) {
+    _hasPeso = false;
+    return pw.ThemeData.base();
+  }
+}
 
 /// Opens the phone's print / "Save as PDF" screen for a PDF.
 Future<void> openPdf({
@@ -78,6 +98,8 @@ pw.Widget _header(pw.MemoryImage? logo, String title, String number) {
                   style: pw.TextStyle(
                       fontSize: 16, fontWeight: pw.FontWeight.bold, color: _ink)),
               pw.Text('Fire protection products, refilling and services',
+                  style: const pw.TextStyle(fontSize: 9, color: _muted)),
+              pw.Text(_shopContact,
                   style: const pw.TextStyle(fontSize: 9, color: _muted)),
             ],
           ),
@@ -136,28 +158,65 @@ pw.Widget _footer(pw.Context context) => pw.Container(
       ),
     );
 
+/// Two signature lines, e.g. "Prepared by" and "Received by".
+pw.Widget _signatures(String left, String right) {
+  pw.Widget line(String label) => pw.Expanded(
+        child: pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.SizedBox(height: 34),
+            pw.Container(height: 0.8, color: _ink),
+            pw.SizedBox(height: 3),
+            pw.Text(label, style: const pw.TextStyle(fontSize: 9, color: _muted)),
+          ],
+        ),
+      );
+  return pw.Row(children: [line(left), pw.SizedBox(width: 40), line(right)]);
+}
+
 // ---------------------------------------------------------------- quotation
 
-/// Quotation, or Delivery receipt once it was delivered.
-Future<Uint8List> buildQuotationPdf(Quotation q) async {
+/// Quotation, Order summary, or Delivery receipt once delivered.
+/// [serials]: the serial numbers handed over (shown on the receipt).
+Future<Uint8List> buildQuotationPdf(
+  Quotation q, {
+  List<String> serials = const [],
+}) async {
+  final theme = await _theme();
   final logo = await _logo();
   final delivered = q.status == QuoteStatus.delivered;
   final total = q.total;
+  final title = delivered
+      ? 'DELIVERY RECEIPT'
+      : q.isOrder
+          ? 'ORDER SUMMARY'
+          : 'QUOTATION';
 
-  final doc = pw.Document(title: '${q.id} – $_shop', author: _shop);
+  final doc = pw.Document(title: '${q.id} – $_shop', author: _shop, theme: theme);
   doc.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(36),
       footer: _footer,
       build: (context) => [
-        _header(logo, delivered ? 'DELIVERY RECEIPT' : 'QUOTATION', q.id),
+        _header(logo, title, q.id),
         pw.SizedBox(height: 14),
-        _infoRow('Customer', q.customerName),
-        _infoRow('Requested on', formatDateTime(q.createdAt)),
+        _sectionTitle('Customer'),
+        _infoRow('Name', q.customerName),
+        if (q.deliveryAddress != null)
+          _infoRow('Delivery address', q.deliveryAddress!),
+        if (q.contactNumber != null) _infoRow('Contact number', q.contactNumber!),
+        if (q.paymentMethod != null) _infoRow('Payment', q.paymentMethod!),
+        _sectionTitle('Details'),
+        _infoRow(q.isOrder ? 'Ordered on' : 'Requested on',
+            formatDateTime(q.createdAt)),
         if (q.respondedAt != null)
-          _infoRow('Priced on', formatDateTime(q.respondedAt!)),
-        if (q.acceptedAt != null)
+          _infoRow(q.isOrder ? 'Confirmed on' : 'Priced on',
+              formatDateTime(q.respondedAt!)),
+        if (!q.isOrder && q.respondedAt != null && !delivered)
+          _infoRow('Valid until',
+              formatDate(q.respondedAt!.add(const Duration(days: _quoteValidDays)))),
+        if (q.acceptedAt != null && !q.isOrder)
           _infoRow('Accepted on', formatDateTime(q.acceptedAt!)),
         if (q.deliveredAt != null)
           _infoRow('Delivered on', formatDateTime(q.deliveredAt!)),
@@ -213,15 +272,36 @@ Future<Uint8List> buildQuotationPdf(Quotation q) async {
           _sectionTitle('Message from the shop'),
           pw.Text(q.ownerMessage!, style: const pw.TextStyle(fontSize: 10)),
         ],
-        pw.SizedBox(height: 24),
+        if (delivered && serials.isNotEmpty) ...[
+          _sectionTitle('Serial numbers delivered'),
+          pw.Text(serials.join(',  '),
+              style: pw.TextStyle(font: pw.Font.courier(), fontSize: 10)),
+        ],
+        pw.SizedBox(height: 18),
         pw.Text(
           delivered
               ? 'Thank you for your purchase. Warranty and refill reminders '
                   'for each unit are in the FireSafe app under My units.'
-              : 'Prices are valid as quoted by $_shop. Accept this quotation '
-                  'in the FireSafe app to place the order.',
+              : q.isOrder
+                  ? 'Thank you for your order. Please prepare the payment '
+                      '(${q.paymentMethod ?? 'cash on delivery'}).'
+                  : 'This quotation is valid for $_quoteValidDays days from '
+                      'the date it was priced. Accept it in the FireSafe app '
+                      'to place the order.',
           style: const pw.TextStyle(fontSize: 9, color: _muted),
         ),
+        pw.SizedBox(height: 18),
+        delivered
+            ? _signatures('Delivered by', 'Received by (signature over printed name)')
+            : _signatures('Prepared by', q.isOrder ? 'Customer' : 'Conforme (customer)'),
+        if (delivered) ...[
+          pw.SizedBox(height: 14),
+          pw.Text(
+            'This delivery receipt is not an official receipt. The official '
+            'receipt / sales invoice is issued separately by $_shop.',
+            style: const pw.TextStyle(fontSize: 8, color: _muted),
+          ),
+        ],
       ],
     ),
   );
@@ -258,7 +338,9 @@ Future<Uint8List> buildServiceReportPdf(ServiceJob job) async {
         ),
       );
 
-  final doc = pw.Document(title: '${job.id} service report', author: _shop);
+  final theme = await _theme();
+  final doc = pw.Document(
+      title: '${job.id} service report', author: _shop, theme: theme);
   doc.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,

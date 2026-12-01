@@ -15,6 +15,7 @@ import '../../auth/auth_service.dart';
 import '../../../core/utils/plural.dart';
 import '../../../core/pdf/pdf_documents.dart';
 import '../../../core/widgets/star_rating.dart';
+import '../basket/delivery_details_sheet.dart';
 
 /// Which list is showing.
 enum RequestsTab { services, quotations }
@@ -96,7 +97,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
                 ),
                 ButtonSegment(
                   value: RequestsTab.quotations,
-                  label: Text('Quotations (${quotes.length})'),
+                  label: Text('Orders (${quotes.length})'),
                 ),
               ],
               selected: {_tab},
@@ -483,6 +484,29 @@ class _QuoteCard extends StatelessWidget {
   Future<void> _answer(BuildContext context, {required bool accept}) async {
     final repo = context.read<QuotationRepository>();
     final messenger = ScaffoldMessenger.of(context);
+
+    // Accept: ask where to deliver and how they will pay.
+    if (accept) {
+      final details = await askDeliveryDetails(
+        context,
+        title: 'Accept ${quote.id}',
+        totalText: 'Total ${formatPeso(quote.total!)}',
+        confirmLabel: 'Accept quotation',
+        initialContact: context.read<AuthService>().currentUser?.phone,
+      );
+      if (details == null) return;
+      repo.accept(
+        quote.id,
+        deliveryAddress: details.address,
+        contactNumber: details.contactNumber,
+        paymentMethod: details.paymentMethod,
+      );
+      messenger.showSnackBar(
+        SnackBar(content: Text('${quote.id} accepted. Thank you!')),
+      );
+      return;
+    }
+
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -508,15 +532,8 @@ class _QuoteCard extends StatelessWidget {
     );
     if (ok != true) return;
 
-    if (accept) {
-      repo.accept(quote.id);
-      messenger.showSnackBar(
-        SnackBar(content: Text('${quote.id} accepted. Thank you!')),
-      );
-    } else {
-      repo.decline(quote.id);
-      messenger.showSnackBar(SnackBar(content: Text('${quote.id} declined.')));
-    }
+    repo.decline(quote.id);
+    messenger.showSnackBar(SnackBar(content: Text('${quote.id} declined.')));
   }
 
   /// Customer cancels a request the shop has not priced yet.
@@ -527,8 +544,10 @@ class _QuoteCard extends StatelessWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text('Cancel ${quote.id}?'),
-        content: const Text(
-          'The shop will no longer prepare a price for this request.',
+        content: Text(
+          quote.isOrder
+              ? 'The shop will not prepare this order.'
+              : 'The shop will no longer prepare a price for this request.',
         ),
         actions: [
           TextButton(
@@ -538,7 +557,7 @@ class _QuoteCard extends StatelessWidget {
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Cancel request'),
+            child: Text(quote.isOrder ? 'Cancel order' : 'Cancel request'),
           ),
         ],
       ),
@@ -561,7 +580,8 @@ class _QuoteCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _CardHeader(
-            smallText: '${quote.id} · sent ${formatDate(quote.createdAt)}',
+            smallText: '${quote.kind.label} ${quote.id} · '
+                '${formatDate(quote.createdAt)}',
             title: '${countLabel(quote.items.length, 'product')} · ${countLabel(quote.totalUnits, 'unit')}',
             status: AppStatus.ofQuote(quote),
           ),
@@ -595,7 +615,11 @@ class _QuoteCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                total == null ? 'Price' : 'Quoted total',
+                total == null
+                    ? 'Price'
+                    : quote.isOrder
+                        ? 'Order total'
+                        : 'Quoted total',
                 style: const TextStyle(color: AppColors.muted),
               ),
               total == null
@@ -662,14 +686,24 @@ class _QuoteCard extends StatelessWidget {
             ),
           ],
 
-          // Still waiting for a price: the customer may cancel.
+          // Order placed, waiting for the shop to confirm it.
+          if (quote.isOrder && quote.status == QuoteStatus.pending) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Waiting for the shop to confirm your order '
+              '(${quote.paymentMethod ?? 'Cash on delivery'}).',
+              style: const TextStyle(fontSize: 13, color: AppColors.muted),
+            ),
+          ],
+
+          // Still waiting for the shop: the customer may cancel.
           if (quote.status == QuoteStatus.pending) ...[
             const SizedBox(height: 12),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
               onPressed: () => _cancel(context),
               icon: const Icon(Icons.close, size: 18),
-              label: const Text('Cancel request'),
+              label: Text(quote.isOrder ? 'Cancel order' : 'Cancel request'),
             ),
           ],
 

@@ -12,7 +12,7 @@ import 'product_card.dart';
 import 'product_image.dart';
 
 /// Full page for one product: picture, price, warranty, description,
-/// specs, quantity picker and "Add to quotation".
+/// specs, quantity picker and "Add to basket".
 class ProductDetailsScreen extends StatefulWidget {
   const ProductDetailsScreen({super.key, required this.productId});
 
@@ -189,7 +189,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             const Padding(
               padding: EdgeInsets.only(bottom: 5),
               child: Text(
-                'per unit · final price in your quotation',
+                'per unit · bulk orders can ask for a quotation',
                 style: TextStyle(fontSize: 13, color: AppColors.muted),
               ),
             ),
@@ -318,7 +318,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  // ---------- Bottom bar: quantity + Add to quotation ----------
+  // ---------- Bottom bar: quantity + Add to basket ----------
   Widget _bottomBar(Product product) {
     return SafeArea(
       top: false,
@@ -341,7 +341,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             Expanded(
               child: FilledButton(
                 onPressed: product.inStock ? () => _addToQuotation(product) : null,
-                child: Text(product.inStock ? 'Add to quotation' : 'Out of stock'),
+                child: Text(product.inStock ? 'Add to basket' : 'Out of stock'),
               ),
             ),
           ],
@@ -351,7 +351,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   }
 }
 
-/// −  2  +   box. Reused later in the quotation basket.
+/// −  2  +   box. Reused in the basket.
 class QuantityStepper extends StatelessWidget {
   const QuantityStepper({
     super.key,

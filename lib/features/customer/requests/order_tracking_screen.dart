@@ -41,7 +41,15 @@ class OrderTrackingScreen extends StatelessWidget {
             icon: const Icon(Icons.picture_as_pdf_outlined),
             onPressed: () => openPdf(
               fileName: '${quote.id}.pdf',
-              build: () => buildQuotationPdf(quote),
+              build: () => buildQuotationPdf(
+                quote,
+                serials: [
+                  for (final u in context
+                      .read<InventoryRepository>()
+                      .ownedBy(quote.customerId))
+                    if (u.orderId == quote.id) u.serial,
+                ],
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -55,6 +63,27 @@ class OrderTrackingScreen extends StatelessWidget {
                 _Summary(quote: quote),
                 const SizedBox(height: 12),
                 _Progress(quote: quote),
+                if (quote.deliveryAddress != null) ...[
+                  const SizedBox(height: 12),
+                  _Box(
+                    title: 'Delivery and payment',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(quote.deliveryAddress!),
+                        if (quote.contactNumber != null)
+                          Text(quote.contactNumber!,
+                              style: const TextStyle(color: AppColors.muted)),
+                        if (quote.paymentMethod != null) ...[
+                          const SizedBox(height: 6),
+                          Text(quote.paymentMethod!,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w600)),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 _Items(quote: quote),
                 if (quote.deliveredAt != null) ...[
@@ -146,7 +175,8 @@ class _Summary extends StatelessWidget {
           Text(
             '${countLabel(quote.items.length, 'product')} · '
             '${countLabel(quote.totalUnits, 'unit')} · '
-            'requested ${formatDate(quote.createdAt)}',
+            '${quote.isOrder ? 'ordered' : 'requested'} '
+            '${formatDate(quote.createdAt)}',
             style: const TextStyle(color: AppColors.muted),
           ),
         ],
@@ -176,7 +206,47 @@ class _Progress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final declined = quote.status == QuoteStatus.declined;
-    final steps = [
+    final steps = quote.isOrder ? _orderSteps(declined) : _quoteSteps(declined);
+    // The first step not done yet is "current".
+    final current = steps.indexWhere((s) => !s.done);
+
+    return _Box(
+      title: 'Order progress',
+      child: Column(
+        children: [
+          for (var i = 0; i < steps.length; i++)
+            _StepRow(
+              step: steps[i],
+              done: steps[i].done,
+              isCurrent: i == current,
+              isLast: i == steps.length - 1,
+              failed: declined && i == 1,
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Direct order: placed -> confirmed (being prepared) -> delivered.
+  List<_Step> _orderSteps(bool declined) => [
+        _Step('Order placed',
+            'Paying by ${quote.paymentMethod ?? 'cash on delivery'}.',
+            quote.createdAt),
+        _Step(
+          declined ? 'Declined' : 'Confirmed',
+          declined
+              ? (quote.ownerMessage ?? 'This order was declined.')
+              : 'The shop confirmed your order and is preparing it.',
+          quote.respondedAt,
+        ),
+        if (!declined)
+          _Step('Delivered',
+              'The units were delivered and added to My units.',
+              quote.deliveredAt),
+      ];
+
+  /// Quotation: request -> price -> accepted -> delivered.
+  List<_Step> _quoteSteps(bool declined) => [
       _Step('Request sent', 'You asked Marcus Fire Protection for a price.',
           quote.createdAt),
       _Step(
@@ -199,25 +269,6 @@ class _Progress extends StatelessWidget {
             quote.deliveredAt),
       ],
     ];
-    // The first step not done yet is "current".
-    final current = steps.indexWhere((s) => !s.done);
-
-    return _Box(
-      title: 'Order progress',
-      child: Column(
-        children: [
-          for (var i = 0; i < steps.length; i++)
-            _StepRow(
-              step: steps[i],
-              done: steps[i].done,
-              isCurrent: i == current,
-              isLast: i == steps.length - 1,
-              failed: declined && i == 1,
-            ),
-        ],
-      ),
-    );
-  }
 }
 
 class _StepRow extends StatelessWidget {

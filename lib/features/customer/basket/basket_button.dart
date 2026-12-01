@@ -16,8 +16,8 @@ class BasketButton extends StatelessWidget {
 
     return IconButton(
       tooltip: count == 0
-          ? 'Quotation basket'
-          : 'Quotation basket, $count products',
+          ? 'Basket'
+          : 'Basket, $count products',
       onPressed: () => context.push('/catalog/basket'),
       color: AppColors.ink,
       style: IconButton.styleFrom(

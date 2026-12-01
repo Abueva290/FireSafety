@@ -11,8 +11,12 @@ import '../catalog/product_card.dart';
 import '../catalog/product_details_screen.dart';
 import '../../../core/utils/plural.dart';
 import '../catalog/product_image.dart';
+import '../../../core/data/product_repository.dart';
+import '../../../core/models/product.dart';
+import 'delivery_details_sheet.dart';
 
-/// The quotation basket: change quantities, add notes, send the request.
+/// The basket: change quantities, add notes, then either place an order
+/// at the listed prices or ask the shop for a quotation.
 class BasketScreen extends StatefulWidget {
   const BasketScreen({super.key});
 
@@ -86,6 +90,57 @@ class _BasketScreenState extends State<BasketScreen> {
     );
   }
 
+  /// Direct order at the catalog prices.
+  Future<void> _placeOrder() async {
+    final basket = context.read<BasketService>();
+    final products = context.read<ProductRepository>();
+    final quotes = context.read<QuotationRepository>();
+    final user = context.read<AuthService>().currentUser!;
+    final messenger = ScaffoldMessenger.of(context);
+
+    // Use today's price and stock, not the ones saved in the basket.
+    for (final item in basket.items) {
+      final current = products.findById(item.product.id);
+      if (current == null || current.stock < item.quantity) {
+        messenger.showSnackBar(SnackBar(
+          content: Text(
+            'Only ${current?.stock ?? 0} ${item.product.name} left. '
+            'Please lower the quantity.',
+          ),
+        ));
+        return;
+      }
+    }
+    double priceOf(String id) => products.findById(id)!.price;
+    final total = basket.items
+        .fold<double>(0, (sum, i) => sum + priceOf(i.product.id) * i.quantity);
+
+    final details = await askDeliveryDetails(
+      context,
+      title: 'Place order',
+      totalText: '${countLabel(basket.totalUnits, 'unit')} · '
+          'Total ${formatPeso(total)}',
+      confirmLabel: 'Place order · ${formatPeso(total)}',
+      initialContact: user.phone,
+    );
+    if (details == null || !mounted) return;
+
+    final order = quotes.placeOrder(
+      customer: user,
+      items: basket.items,
+      priceOf: priceOf,
+      deliveryAddress: details.address,
+      contactNumber: details.contactNumber,
+      paymentMethod: details.paymentMethod,
+      notes: basket.notes,
+    );
+    basket.clear();
+    context.go('/requests?tab=quotations');
+    messenger.showSnackBar(SnackBar(
+      content: Text("${order.id} placed. We'll tell you when it's confirmed."),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     final basket = context.watch<BasketService>();
@@ -95,7 +150,7 @@ class _BasketScreenState extends State<BasketScreen> {
         backgroundColor: AppColors.ground,
         scrolledUnderElevation: 0,
         title: Text(
-          'Quotation basket',
+          'Basket',
           style: Theme.of(context).textTheme.titleLarge,
         ),
       ),
@@ -130,8 +185,9 @@ class _BasketScreenState extends State<BasketScreen> {
                       SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Prices are confirmed by Marcus Fire Protection after review. '
-                          "You'll see the status in Requests.",
+                          'Place order: buy at the listed prices. '
+                          'Request quotation: for bulk orders or special '
+                          'prices, the shop sends you a price first.',
                           style: TextStyle(
                             fontSize: 13,
                             height: 1.45,
@@ -252,21 +308,37 @@ class _BasketScreenState extends State<BasketScreen> {
                   '${countLabel(basket.productCount, 'product')} · ${countLabel(basket.totalUnits, 'unit')}',
                   style: const TextStyle(color: AppColors.muted),
                 ),
-                const Text(
-                  'Price after review',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                Text(
+                  formatPeso(_listedTotal(basket)),
+                  style: const TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.w800),
                 ),
               ],
             ),
             const SizedBox(height: 10),
-            FilledButton(
+            FilledButton.icon(
+              onPressed: _placeOrder,
+              icon: const Icon(Icons.shopping_bag_outlined),
+              label: const Text('Place order'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
               onPressed: _submit,
-              child: const Text('Submit quotation request'),
+              child: const Text('Request quotation instead'),
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// Total at today's catalog prices.
+  double _listedTotal(BasketService basket) {
+    final products = context.read<ProductRepository>();
+    return basket.items.fold(0.0, (sum, i) {
+      final price = products.findById(i.product.id)?.price ?? i.product.price;
+      return sum + price * i.quantity;
+    });
   }
 
   // ---------- Nothing in the basket yet ----------
@@ -286,7 +358,7 @@ class _BasketScreenState extends State<BasketScreen> {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Add products from the catalog to ask for a price.',
+              'Add products from the catalog to order them or ask for a price.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.muted),
             ),

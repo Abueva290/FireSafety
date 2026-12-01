@@ -87,6 +87,10 @@ Map<String, dynamic> quotationToMap(Quotation q) => {
       'respondedAt': _ts(q.respondedAt),
       'acceptedAt': _ts(q.acceptedAt),
       'deliveredAt': _ts(q.deliveredAt),
+      'kind': q.kind.name,
+      'deliveryAddress': q.deliveryAddress,
+      'contactNumber': q.contactNumber,
+      'paymentMethod': q.paymentMethod,
     };
 
 Quotation quotationFromMap(Map<String, dynamic> m) => Quotation(
@@ -109,6 +113,10 @@ Quotation quotationFromMap(Map<String, dynamic> m) => Quotation(
       respondedAt: _date(m['respondedAt']),
       acceptedAt: _date(m['acceptedAt']),
       deliveredAt: _date(m['deliveredAt']),
+      kind: _enum(QuoteKind.values, m['kind'], QuoteKind.quotation),
+      deliveryAddress: m['deliveryAddress'] as String?,
+      contactNumber: m['contactNumber'] as String?,
+      paymentMethod: m['paymentMethod'] as String?,
     );
 
 // ---------------------------------------------------------------- ServiceJob

@@ -49,7 +49,7 @@ class DashboardScreen extends StatelessWidget {
               ),
               children: [
                 KpiCard(
-                  label: 'Pending quotations',
+                  label: 'Pending orders & quotes',
                   value: stats.pendingQuotes,
                   icon: Icons.request_quote_outlined,
                   tint: AppColors.scheduledBg,

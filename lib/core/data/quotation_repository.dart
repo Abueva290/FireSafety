@@ -100,6 +100,53 @@ class QuotationRepository extends ChangeNotifier {
     return quote;
   }
 
+  /// Direct order at the listed prices (prices come from [priceOf], the
+  /// current catalog). Waits as "pending" until the owner confirms it.
+  Quotation placeOrder({
+    required AppUser customer,
+    required List<BasketItem> items,
+    required double Function(String productId) priceOf,
+    required String deliveryAddress,
+    required String contactNumber,
+    required String paymentMethod,
+    String notes = '',
+  }) {
+    final order = Quotation(
+      id: _nextId().replaceFirst('QT-', 'PO-'),
+      customerId: customer.id,
+      customerName: customer.name,
+      kind: QuoteKind.order,
+      items: [
+        for (final item in items)
+          QuoteItem(
+            product: item.product,
+            quantity: item.quantity,
+            unitPrice: priceOf(item.product.id),
+          ),
+      ],
+      notes: notes.trim(),
+      createdAt: DateTime.now(),
+      deliveryAddress: deliveryAddress.trim(),
+      contactNumber: contactNumber.trim(),
+      paymentMethod: paymentMethod,
+    );
+    _quotes.add(order);
+    notifyListeners();
+    _save(order);
+    return order;
+  }
+
+  /// Owner confirms a direct order -> "Accepted" (being prepared).
+  void confirmOrder(String id, {String? message}) {
+    final now = DateTime.now();
+    _change(id, (q) => q.copyWith(
+          status: QuoteStatus.accepted,
+          ownerMessage: message,
+          respondedAt: now,
+          acceptedAt: now,
+        ));
+  }
+
   Quotation? findById(String id) {
     for (final q in _quotes) {
       if (q.id == id) return q;
@@ -145,10 +192,19 @@ class QuotationRepository extends ChangeNotifier {
   // ---------- Customer action ----------
 
   /// Customer accepts the quoted price -> "Accepted".
-  void accept(String id) {
+  /// Customer accepts the price, with where and how to deliver/pay.
+  void accept(
+    String id, {
+    String? deliveryAddress,
+    String? contactNumber,
+    String? paymentMethod,
+  }) {
     _change(id, (q) => q.copyWith(
           status: QuoteStatus.accepted,
           acceptedAt: DateTime.now(),
+          deliveryAddress: deliveryAddress?.trim(),
+          contactNumber: contactNumber?.trim(),
+          paymentMethod: paymentMethod,
         ));
   }
 
